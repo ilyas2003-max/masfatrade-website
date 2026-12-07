@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MASFA Trading | Admin</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#faf8f2;color:#1b211c;line-height:1.45}
+header{position:sticky;top:0;background:#123d22;color:#fff;padding:12px 20px;display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;z-index:2}
+button,input,textarea{font:inherit}
+button{cursor:pointer;border:2px solid #1f6b36;background:#1f6b36;color:#fff;border-radius:99px;padding:8px 18px;font-weight:600}
+button.ghost{background:#fff;color:#1f6b36}
+button.danger{background:#fff;color:#a52a20;border-color:#a52a20}
+[hidden]{display:none!important}
+header button{background:#b9e34b;border-color:#b9e34b;color:#123d22}
+main{max-width:1100px;margin:auto;padding:20px;display:grid;grid-template-columns:300px 1fr;gap:20px;align-items:start}
+.box{background:#fff;border:1px solid #e5e2d8;border-radius:16px;padding:18px}
+#list{list-style:none;masrgin-top:12px}
+#list li{display:flex;gap:6px;align-items:stretch}
+#list li button:first-child{flexss:1}
+#list button{width:100%;text-align:left;background:#fff;color:#1b211c;border:1px solid #e5e2d8;border-radius:10px;margin-bottom:6px;font-weight:400}
+#list li button.x{width:auto;color:#a52a20;border-color:#e8c4c0;font-size:.82rem;padding:4px 10px;text-align:center}
+#list button[aria-current=true]{border-color:#1f6b36;background:#eef5dc}
+label{display:block;font-weight:600;margin-bottom:12px}
+label small{font-weight:400;color:#5d685f}
+input,textarea{display:block;width:100%;border:1px solid #d6d2c6;border-radius:10px;padding:9px 12px;margin-top:4px;font-weight:400;background:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.check input{display:inline;width:auto;margin:0 6px 0 0}
+.field-title{font-weight:600;margin-bottom:6px}
+.drop{border:2px dashed #1f6b36;background:#f3f8e6;border-radius:14px;padding:22px;text-align:center;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.drop strong{color:#123d22;font-size:1.1rem}
+.drop span{color:#1b211c}
+.drop small{color:#5d685f}
+.drop:hover,.drop.over,.drop:focus-visible{background:#e6f1c9;outline:none;border-color:#123d22}
+#uploadMsg{min-height:1.2em;margin-top:6px;font-size:.9rem;color:#5d685f}
+#uploadMsg.err{color:#a52a20}
+#photos{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0 16px}
+figure{width:120px;text-align:center}
+figure img{width:120px;height:120px;object-fit:cover;border-radius:10px;border:1px solid #e5e2d8}
+figure button{padding:1px 9px;font-size:.8rem;margin:3px 1px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+#status{font-size:.9rem}
+@media(max-width:760px){main,.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header><strong>MASFA Trading Admin</strong><span id="status">No changes yet</span><a href="index.html" target="masfaShop" style="color:#fff">View catalogue</a><button id="undo" hidden>Undo delete</button><button id="save">Save changes</button><button id="publish">Publish to website</button></header>
+<details id="conn" style="background:#fff;border-bottom:1px solid #ccd;padding:10px 20px;font-size:.9rem"><summary>Website connection (masfatradein.netlify.app)</summary>
+  <p id="connMsg" role="status"></p>
+  <div id="tokenForm" hidden>
+    <p>Create a token at <b>app.netlify.com/user/applications</b> (New access token), then paste it here. It is stored only on this computer.</p>
+    <input id="token" type="password" autocomplete="off" placeholder="Netlify access token" style="width:min(420px,100%)"> <button id="connect" type="button">Connect</button>
+  </div>
+  <button id="disconnect" type="button" hidden>Disconnect</button>
+</details>
+<main>
+  <aside class="box">
+    <div class="row"><button id="add">+ Add product</button><button type="button" class="ghost" id="addMore">+ Add to More range</button></div>
+    <ul id="list"></ul>
+  </aside>
+  <form class="box" id="form">
+    <div class="row" style="justify-content:flex-end;margin-bottom:8px"><button type="button" class="danger" id="delTop">Delete this product</button></div>
+    <div class="two">
+      <label>Product name<input name="name" required></label>
+      <label>Brand<input name="brand"></label>
+      <label>Category<input name="cat" list="cats" required></label>
+      <label>Meesho product link <small>(Purchase opens this)</small><input name="meesho" placeholder="Paste the Meesho link"></label>
+      <label>Selling price (₹)<input name="price" type="number" min="0" step="any"></label>
+      <label>MRP (₹)<input name="mrp" type="number" min="0" step="any"></label>
+    </div>
+    <datalist id="cats"></datalist>
+    <label class="check"><input type="checkbox" name="soon"> Coming soon <small>(shown under "More from our range", cannot be ordered)</small></label>
+    <label>Description <small>(first line shows on the product card)</small><textarea name="desc" rows="18"></textarea></label>
+    <div class="field-title">Product images</div>
+    <div class="drop" id="drop" tabindex="0" role="button" aria-label="Upload image files">
+      <strong>Upload image files</strong>
+      <span>Click here to choose photos from your computer, or drag and drop them here</span>
+      <small>JPG, PNG or WEBP. The first image is the main one. Products with no images show in "More from our range".</small>
+      <input type="file" id="files" accept="image/*" multiple hidden>
+    </div>
+    <p id="uploadMsg" role="status"></p>
+    <div id="photos"></div>
+    <div class="row"><button type="button" class="danger" id="del">Delete product</button></div>
+  </form>
+</main>
+<script src="data.js"></script>
+<script src="draft.js"></script>
+<script>
+(async () => {
+const data = await Draft.latest(window.CATALOGUE || { whatsapp: "", products: [] });
+const $ = s => document.querySelector(s);
+const form = $("#form"), el = form.elements;
+let current = data.products[0]?.id, dirty = false;
+const product = () => data.products.find(p => p.id === current);
+
+function changed() {
+  data.savedAt = Date.now(); dirty = true;
+  Draft.put(data).then(() => { dirty = false; $("#status").textContent = "Kept on this computer. Save changes to update data.js"; })
+    .catch(() => $("#status").textContent = "Unsaved changes. Click Save changes");
+}
+
+function drawList() {
+  $("#list").replaceChildren(...data.products.map(p => {
+    const li = document.createElement("li"), b = document.createElement("button");
+    b.type = "button"; b.textContent = p.name || "(new product)";
+    b.setAttribute("aria-current", p.id === current);
+    b.onclick = () => { current = p.id; draw(); };
+    const x = document.createElement("button");
+    x.type = "button"; x.className = "x"; x.textContent = "Delete";
+    x.setAttribute("aria-label", "Delete " + (p.name || "new product"));
+    x.onclick = () => remove(p);
+    li.append(b, x); return li;
+  }));
+  $("#cats").replaceChildren(...[...new Set(data.products.map(p => p.cat).filter(Boolean))].map(c => new Option(c)));
+}
+
+function drawPhotos() {
+  $("#photos").replaceChildren(...(product()?.images || []).map((f, i) => {
+    const fig = document.createElement("figure"), img = new Image();
+    img.src = f.startsWith("data:") ? f : "images/" + f; img.alt = "Photo " + (i + 1);
+    const make = (text, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; b.onclick = () => { fn(); changed(); drawPhotos(); }; return b; };
+    const imgs = product().images;
+    fig.append(img, make("Main", "ghost", () => imgs.unshift(...imgs.splice(i, 1))), make("Remove", "danger", () => imgs.splice(i, 1)));
+    return fig;
+  }));
+}
+
+function draw() {
+  $("#uploadMsg").textContent = "";
+  const p = product();
+  form.hidden = !p;
+  drawList();
+  if (!p) return;
+  for (const k of ["name", "brand", "cat", "meesho", "desc"]) el[k].value = p[k] || "";
+  el.price.value = p.price ?? ""; el.mrp.value = p.mrp ?? "";
+  el.soon.checked = Boolean(p.soon);
+  drawPhotos();
+}
+
+form.addEventListener("input", e => {
+  const p = product(), k = e.target.name;
+  if (!p || !k) return;
+  const v = e.target.value;
+  if (k === "price" || k === "mrp") p[k] = v ? Number(v) : null;
+  else if (k === "soon" || k === "more") p[k] = e.target.checked;
+  else if (k === "desc") p.desc = v;
+  else p[k] = v.trim();
+  changed();
+  if (k === "name") drawList();
+});
+form.addEventListener("submit", e => e.preventDefault());
+
+async function shrink(file) {
+  const bmp = await createImageBitmap(file), r = Math.min(1, 1000 / Math.max(bmp.width, bmp.height));
+  const c = document.createElement("canvas");
+  c.width = Math.round(bmp.width * r); c.height = Math.round(bmp.height * r);
+  const g = c.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, c.width, c.height); g.drawImage(bmp, 0, 0, c.width, c.height);
+  return c.toDataURL("image/jpeg", .82);
+}
+async function addImages(fileList) {
+  const p = product(), msg = $("#uploadMsg");
+  if (!p) return;
+  const files = [...fileList], images = files.filter(f => f.type.startsWith("image/"));
+  msg.className = ""; msg.textContent = "";
+  if (!images.length) { msg.className = "err"; msg.textContent = "Please choose image files (JPG, PNG or WEBP)."; return; }
+  let added = 0;
+  for (const f of images) {
+    msg.textContent = `Adding ${added + 1} of ${images.length}...`;
+    try { p.images.push(await shrink(f)); added++; changed(); }
+    catch { msg.className = "err"; msg.textContent = `Could not read ${f.name}.`; }
+  }
+  if (!msg.className) msg.textContent = `${added} image${added === 1 ? "" : "s"} added.` + (files.length > images.length ? " Other files were skipped." : "");
+  drawPhotos();
+}
+const drop = $("#drop");
+drop.onclick = () => $("#files").click();
+drop.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("#files").click(); } };
+$("#files").onchange = e => { addImages(e.target.files); e.target.value = ""; };
+for (const ev of ["dragenter", "dragover"]) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add("over"); });
+for (const ev of ["dragleave", "drop"]) drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove("over"); });
+drop.addEventListener("drop", e => addImages(e.dataTransfer.files));
+addEventListener("dragover", e => e.preventDefault());
+addEventListener("drop", e => e.preventDefault());
+
+$("#add").onclick = () => {
+  current = "p" + Date.now();
+  data.products.push({ id: current, name: "", brand: "", cat: "Kitchen & Dining", price: null, mrp: null, desc: "", meesho: "", images: [] });
+  changed(); draw(); el.name.focus();
+};
+let removed = null;
+function remove(p) {
+  if (!p || !confirm(`Delete "${p.name || "this product"}" and all its details?`)) return;
+  const at = data.products.indexOf(p);
+  data.products.splice(at, 1);
+  removed = { p, at };
+  if (current === p.id) current = (data.products[at] || data.products[at - 1])?.id;
+  $("#undo").hidden = false;
+  changed(); draw();
+}
+$("#del").onclick = $("#delTop").onclick = () => remove(product());
+$("#undo").onclick = () => {
+  data.products.splice(removed.at, 0, removed.p);
+  current = removed.p.id; removed = null;
+  $("#undo").hidden = true;
+  changed(); draw();
+};
+$("#addMore").onclick = () => { $("#add").click(); product().more = true; changed(); draw(); el.name.focus(); };
+
+const fileText = () => "/* Product data. Edit with admin.html */\nwindow.CATALOGUE = " + JSON.stringify(data, null, 1) + ";\n";
+async function doSave() {
+  const bad = data.products.find(p => !p.name || !p.cat || (p.meesho && !/meesho\.com\//i.test(p.meesho)));
+  if (bad) { current = bad.id; draw(); alert("This product needs a name, a category, and a meesho.com link (or none)."); return false; }
+  try {
+    if (location.protocol.startsWith("http")) {
+      const r = await fetch("/api/save", { method: "POST", headers: { "Content-Type": "application/json", "X-Admin": "1" }, body: JSON.stringify(data) });
+      const out = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(out.error || "The server refused the save");
+      data.products = out.data.products; data.savedAt = out.data.savedAt;
+      if (!data.products.some(p => p.id === current)) current = data.products[0]?.id;
+      draw();
+      $("#status").textContent = "Saved. Your website is updated.";
+    } else if (window.showSaveFilePicker) {
+      const h = await showSaveFilePicker({ suggestedName: "data.js", types: [{ description: "Product data", accept: { "text/javascript": [".js"] } }] });
+      const w = await h.createWritable(); await w.write(fileText()); await w.close();
+      $("#status").textContent = "Saved to " + h.name;
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([fileText()], { type: "text/javascript" })); a.download = "data.js"; a.click();
+      $("#status").textContent = "Downloaded. Move data.js into the catalogue folder.";
+    }
+    dirty = false;
+    return true;
+  } catch (e) { if (e.name !== "AbortError") alert("Could not save: " + e.message); return false; }
+}
+$("#save").onclick = doSave;
+
+/* Publish to the live website (needs the admin opened through start.bat) */
+const NL_HEAD = { "Content-Type": "application/json", "X-Admin": "1" };
+const nl = async (action, body) => {
+  const r = await fetch("/api/netlify/" + action, body === undefined && action === "status" ? { headers: NL_HEAD } : { method: "POST", headers: NL_HEAD, body: JSON.stringify(body || {}) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(out.error || "Request refused");
+  return out;
+};
+const connBox = $("#conn"), tokenBox = $("#tokenForm");
+async function showConn() {
+  if (!location.protocol.startsWith("http")) {
+    $("#connMsg").textContent = "To publish, open this admin through start.bat (http://localhost:3000/admin.html).";
+    tokenBox.hidden = true; return;
+  }
+  try {
+    const s = await nl("status");
+    $("#connMsg").textContent = s.connected ? "Connected to " + s.site : "Not connected. Paste your Netlify token below once.";
+    tokenBox.hidden = s.connected; $("#disconnect").hidden = !s.connected;
+  } catch (e) { $("#connMsg").textContent = e.message; tokenBox.hidden = true; }
+}
+$("#connect").onclick = async () => {
+  const t = $("#token");
+  try { await nl("connect", { token: t.value }); t.value = ""; await showConn(); }
+  catch (e) { $("#connMsg").textContent = e.message; }
+};
+$("#disconnect").onclick = async () => { await nl("disconnect"); showConn(); };
+$("#publish").onclick = async () => {
+  if (!location.protocol.startsWith("http")) { connBox.open = true; showConn(); return; }
+  const btn = $("#publish"), st = $("#status");
+  btn.disabled = true;
+  try {
+    if (!(await doSave())) return;
+    st.textContent = "Publishing to your website...";
+    const out = await nl("publish");
+    st.textContent = "Live now: " + out.url;
+  } catch (e) {
+    st.textContent = "Not published.";
+    if (/Connect your Netlify|did not accept/.test(e.message)) { connBox.open = true; showConn(); }
+    alert("Could not publish: " + e.message);
+  } finally { btn.disabled = false; }
+};
+connBox.addEventListener("toggle", () => { if (connBox.open) showConn(); });
+addEventListener("beforeunload", e => { if (dirty) e.preventDefault(); });
+draw();
+})();
+</script>
+</body>
+</html>
