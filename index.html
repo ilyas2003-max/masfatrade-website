@@ -57,6 +57,14 @@ h2{font-size:1.8rem;color:var(--deep);margin-bottom:6px}
 .chip{border:1px solid var(--line);background:#fff;border-radius:999px;padding:10px 16px}
 .chip[aria-pressed=true]{background:var(--deep);border-color:var(--deep);color:#fff}
 .grid{display:grid;gap:22px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+/* Continuous right-to-left product-card carousel */
+#products .product-marquee{width:100%;overflow:hidden;position:relative;padding:4px 0 18px}
+#products .product-marquee-track{display:flex;gap:22px;width:max-content;will-change:transform;animation:masfa-products-left 34s linear infinite}
+#products .product-marquee:hover .product-marquee-track{animation-play-state:paused}
+#products .product-marquee-track>.card{flex:0 0 clamp(260px,24vw,360px);width:clamp(260px,24vw,360px);animation:none}
+@keyframes masfa-products-left{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media(max-width:760px){#products .product-marquee-track>.card{flex-basis: min(82vw,340px);width:min(82vw,340px)}#products .product-marquee-track{animation-duration:26s}}
+
 .card{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;display:flex;flex-direction:column}
 .card:hover{box-shadow:0 14px 30px #0000001a}
 .pic{border:0;padding:0;background:#fff}
@@ -149,6 +157,9 @@ dialog[open]{animation:masfa-modal-in .22s ease-out}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
   .hero .track{transform:none!important}
+  #products .product-marquee{overflow:visible}
+  #products .product-marquee-track{animation:none!important;transform:none!important}
+  #products .product-marquee-track>.card{animation:none!important}
 }</style>
 </head>
 <body>
@@ -255,8 +266,9 @@ function render() {
   const match = p => (category === "All" || p.cat === category) &&
     `${p.name} ${p.brand || ""} ${p.cat} ${p.desc || ""}`.toLowerCase().includes(q);
   const shown = PRODUCTS.filter(match);
-  $("#grid").className = "grid";
-  $("#grid").innerHTML = shown.map(cardHTML).join("");
+  $("#grid").className = "product-marquee";
+  const cards = shown.map(cardHTML).join("");
+  $("#grid").innerHTML = cards ? `<div class="product-marquee-track">${cards}${cards}</div>` : "";
   $("#empty").hidden = shown.length > 0;
   const rows = MORE.filter(match).map(p => `
     <li data-view="${p.id}"><div><button class="link" data-view="${p.id}">${p.name}</button><br><span class="tag">${p.cat}</span></div>${p.soon
