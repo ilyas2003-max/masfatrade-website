@@ -11,7 +11,7 @@ window.CATALOGUE = {
    "mrp": null,
    "meesho": "",
    "images": [
-    "cutter-1.png",
+    "cutter-1.webp",
     "cutter-2.png",
     "cutter-3.png",
     "cutter-4.png",
@@ -28,7 +28,7 @@ window.CATALOGUE = {
    "mrp": null,
    "meesho": "",
    "images": [
-    "peeler-1.jpg",
+    "peeler-1.webp",
     "peeler-2.jpg",
     "peeler-3.jpg",
     "peeler-4.webp",
@@ -45,7 +45,7 @@ window.CATALOGUE = {
    "mrp": null,
    "meesho": "",
    "images": [
-    "clip-1.png",
+    "clip-1.webp",
     "clip-2.webp",
     "clip-3.webp",
     "clip-4.webp",
