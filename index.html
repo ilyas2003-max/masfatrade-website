@@ -200,7 +200,7 @@ const meeshoLink = v => {
 };
 const MEESHO = Object.fromEntries(DATA.products.map(p => [p.id, meeshoLink(p.meesho)]));
 const NOPHOTO = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400"><rect width="400" height="400" fill="#eef5dc"/><text x="200" y="208" font-family="sans-serif" font-size="24" fill="#1f6b36" text-anchor="middle">Photo coming soon</text></svg>');
-const src = f => !f ? NOPHOTO : f.startsWith("data:") ? f : "images/" + f;
+const src = f => !f ? NOPHOTO : f.startsWith("data:") ? f : f;
 
 const $ = s => document.querySelector(s);
 const ALL = [...PRODUCTS, ...MORE];
