@@ -118,7 +118,7 @@ function drawList() {
 function drawPhotos() {
   $("#photos").replaceChildren(...(product()?.images || []).map((f, i) => {
     const fig = document.createElement("figure"), img = new Image();
-    img.src = f.startsWith("data:") ? f : "images/" + f; img.alt = "Photo " + (i + 1);
+    img.src = f.startsWith("data:") ? f : f; img.alt = "Photo " + (i + 1);
     const make = (text, cls, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = cls; b.textContent = text; b.onclick = () => { fn(); changed(); drawPhotos(); }; return b; };
     const imgs = product().images;
     fig.append(img, make("Main", "ghost", () => imgs.unshift(...imgs.splice(i, 1))), make("Remove", "danger", () => imgs.splice(i, 1)));
