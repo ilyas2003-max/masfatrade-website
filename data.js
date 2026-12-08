@@ -168,19 +168,7 @@ window.CATALOGUE = {
    "images": [],
    "desc": ""
   },
-  {
-   "id": "p1796621743264",
-   "name": "Product demo",
-   "brand": "Masfa Trade",
-   "cat": "Kitchen & Dining",
-   "price": 122,
-   "mrp": 233,
-   "desc": "efsgretrhtrhfgh",
-   "meesho": "",
-   "images": [
-    "p1796621743264-3e8fa27f.jpg"
-   ]
-  }
+
  ],
- "savedAt": 1796621766142
+ "savedAt": 1796702402164
 };
