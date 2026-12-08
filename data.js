@@ -169,17 +169,6 @@ window.CATALOGUE = {
    "desc": ""
   },
 
-  {
-   "id": "p1796730000000",
-   "name": "Product Demo",
-   "brand": "",
-   "cat": "General",
-   "price": null,
-   "mrp": null,
-   "meesho": "",
-   "images": [],
-   "desc": "Demo product for testing"
-  },
  ],
  "savedAt": 1796730000000
 };
