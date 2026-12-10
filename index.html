@@ -264,8 +264,8 @@ const $ = s => document.querySelector(s);
 const ALL = [...PRODUCTS, ...MORE];
 const find = id => ALL.find(p => p.id === id);
 const priceHTML = p => p.price ? `<div class="price">₹${p.price}${p.mrp ? `<s>₹${p.mrp}</s>` : ""}</div>` : "";
-const buyButton = id => find(id).soon ? "" : MEESHO[id]
-  ? `<a class="btn" data-purchase-click="${id}" href="${MEESHO[id]}" target="_blank" rel="noopener">Purchase</a>`
+// Every Purchase button now opens the MASFA Trade customer-details form.
+const buyButton = id => find(id).soon ? ""
   : `<button class="btn" data-purchase-click="${id}" data-buy="${id}">Purchase</button>`;
 const cartItems = () => Object.entries(list).filter(([id]) => find(id) && !find(id).soon);
 let category = "All";
@@ -376,9 +376,6 @@ function showList() {
 
 function showCheckout() {
   if (!cartItems().length) return showList();
-  if (cartItems().every(([id]) => MEESHO[id])) return openModal(`<div class="list"><h2>Purchase on Meesho</h2>
-    <p class="sub">Open each product to buy it on Meesho. Choose the quantity there.</p>
-    <ul>${cartItems().map(([id, n]) => `<li><span>${find(id).name} × ${n}</span><a class="btn" href="${MEESHO[id]}" target="_blank" rel="noopener">Buy on Meesho</a></li>`).join("")}</ul></div>`);
   openModal(`<div class="list"><h2>Purchase</h2>
     <ul>${cartItems().map(([id, n]) => `<li><span>${find(id).name}</span><span>× ${n}</span></li>`).join("")}</ul>
     <p class="sub">We will confirm price, delivery and payment with you.</p>
@@ -393,16 +390,39 @@ function showCheckout() {
 
 async function placeOrder(form) {
   const f = Object.fromEntries(new FormData(form));
-  const text = "Hello MASFATRADE, I would like to order:\n" +
-    cartItems().map(([id, n]) => `• ${find(id).name} (Qty: ${n})`).join("\n") +
-    `\n\nName: ${f.name}\nMobile: ${f.phone}\nAddress: ${f.address}\nPIN: ${f.pin}`;
-  let copied = false;
-  try { await navigator.clipboard.writeText(text); copied = true; } catch {}
-  openModal(`<div class="list"><h2>One more step</h2>
-    <p class="sub">Your order is not sent yet. ${WHATSAPP ? "Tap below to send it on WhatsApp." : (copied ? "It has been copied. Paste it in a message to us." : "Copy the text below and send it to us.")}</p>
-    <textarea id="msg" rows="10" readonly></textarea><br><br>
-    ${WHATSAPP ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}">Send order on WhatsApp</a>` : ""}</div>`);
-  $("#msg").value = text;
+  const items = cartItems().map(([id, quantity]) => ({
+    product_id: String(id),
+    product_name: find(id).name,
+    quantity: Number(quantity),
+    unit_price: Number(find(id).price) || null
+  }));
+  const total = items.every(item => item.unit_price !== null)
+    ? items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
+    : null;
+  const orderPreview = {
+    customer: {
+      name: String(f.name || "").trim(),
+      phone: String(f.phone || "").trim(),
+      address: String(f.address || "").trim(),
+      pin: String(f.pin || "").trim()
+    },
+    items,
+    total,
+    created_at: new Date().toISOString(),
+    status: "customer_details_entered_not_submitted"
+  };
+  openModal(`<div class="list"><h2>Review your details</h2>
+    <p class="sub">Your customer details have been entered. This website is not yet connected to an order server, so the order has <strong>not been sent to MASFA Trade</strong>.</p>
+    <h3>Customer</h3>
+    <p><strong>${clean(orderPreview.customer.name)}</strong><br>
+    ${clean(orderPreview.customer.phone)}<br>
+    ${clean(orderPreview.customer.address)}<br>
+    PIN: ${clean(orderPreview.customer.pin)}</p>
+    <h3 style="margin-top:18px">Order items</h3>
+    <ul>${items.map(item => `<li><span>${clean(item.product_name)} × ${item.quantity}</span></li>`).join("")}</ul>
+    ${total !== null ? `<p class="price">Total: ₹${total}</p>` : ""}
+    <p class="sub" style="margin-top:16px">You can close this window. Online order submission and secure order storage will be enabled after the website backend is connected.</p>
+  </div>`);
 }
 
 /* Meta Pixel funnel tracking.
