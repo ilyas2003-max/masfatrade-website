@@ -13,6 +13,28 @@ s.parentNode.insertBefore(t,s)}(window, document,'script',
 'https://connect.facebook.net/en_US/fbevents.js');
 fbq('init', '1968676214092808');
 fbq('track', 'PageView');
+
+// Preserve the Meta ad click ID so a later verified order can be attributed.
+// This is attribution data only; it does NOT represent a completed purchase.
+(function () {
+  try {
+    var params = new URLSearchParams(window.location.search);
+    var fbclid = params.get('fbclid');
+    if (fbclid) {
+      localStorage.setItem('masfa_meta_fbclid', fbclid);
+      localStorage.setItem('masfa_meta_fbclid_captured_at', new Date().toISOString());
+    }
+    var cookies = document.cookie.split(';').reduce(function (out, item) {
+      var pair = item.trim().split('=');
+      if (pair.length > 1) out[pair.shift()] = pair.join('=');
+      return out;
+    }, {});
+    if (cookies._fbp) localStorage.setItem('masfa_meta_fbp', cookies._fbp);
+    if (cookies._fbc) localStorage.setItem('masfa_meta_fbc', cookies._fbc);
+  } catch (e) {
+    // Tracking must never prevent the catalogue from loading.
+  }
+})();
 </script>
 <noscript><img height="1" width="1" style="display:none"
 src="https://www.facebook.com/tr?id=1968676214092808&ev=PageView&noscript=1"
