@@ -405,34 +405,72 @@ async function placeOrder(form) {
   $("#msg").value = text;
 }
 
-/* Meta Pixel interaction tracking: product views and purchase intent.
-   A button click is NOT a completed sale, so do not send Purchase here. */
+/* Meta Pixel funnel tracking.
+   Meesho outbound clicks and WhatsApp order requests are NOT completed purchases.
+   A Purchase event must only be sent by a trusted order-confirmation backend after
+   delivery/payment verification; this front-end intentionally never sends Purchase. */
+function trackMeta(eventName, params) {
+  try {
+    if (typeof window.fbq === "function") window.fbq("track", eventName, params || {});
+  } catch (err) {
+    // Analytics failures must never interrupt shopping.
+  }
+}
+function productEventData(p) {
+  const data = {
+    content_name: p.name,
+    content_ids: [String(p.id)],
+    content_type: "product",
+    currency: "INR"
+  };
+  const value = Number(p.price);
+  if (Number.isFinite(value) && value > 0) data.value = value;
+  return data;
+}
 document.addEventListener("click", e => {
   const target = e.target.closest("[data-view], [data-purchase-click], #checkout");
-  if (!target || typeof window.fbq !== "function") return;
+  if (!target) return;
   if (target.hasAttribute("data-view")) {
     const p = find(target.dataset.view);
-    if (p) fbq("track", "ViewContent", {
-      content_name: p.name,
-      content_ids: [String(p.id)],
-      content_type: "product",
-      value: Number(p.price) || 0,
-      currency: "INR"
-    });
+    if (p) trackMeta("ViewContent", productEventData(p));
   }
-  if (target.hasAttribute("data-purchase-click") || target.id === "checkout") {
-    const p = target.dataset.purchaseClick ? find(target.dataset.purchaseClick) : null;
-    fbq("track", "InitiateCheckout", {
-      content_name: p ? p.name : "MASFA Trade cart",
-      content_ids: p ? [String(p.id)] : cartItems().map(([id]) => String(id)),
+  if (target.hasAttribute("data-purchase-click")) {
+    const p = find(target.dataset.purchaseClick);
+    if (target.tagName === "A") {
+      // The visitor is leaving MASFA Trade for Meesho; this is not checkout completion.
+      if (typeof window.fbq === "function") {
+        try {
+          window.fbq("trackCustom", "MeeshoOutboundClick", p ? productEventData(p) : {});
+        } catch (err) {}
+      }
+    } else {
+      // On-site cart/order form flow begins here.
+      const items = p ? [[p.id, 1]] : cartItems();
+      const params = {
+        content_name: p ? p.name : "MASFA Trade cart",
+        content_ids: items.map(([id]) => String(id)),
+        content_type: "product",
+        currency: "INR"
+      };
+      const value = items.reduce((sum, [id, qty]) => sum + ((Number(find(id).price) || 0) * qty), 0);
+      if (value > 0) params.value = value;
+      trackMeta("InitiateCheckout", params);
+      if (typeof window.fbq === "function") {
+        try { window.fbq("trackCustom", "PurchaseButtonClick", { product_id: p ? String(p.id) : "cart" }); } catch (err) {}
+      }
+    }
+  }
+  if (target.id === "checkout") {
+    const items = cartItems();
+    const params = {
+      content_name: "MASFA Trade cart",
+      content_ids: items.map(([id]) => String(id)),
       content_type: "product",
-      value: p ? (Number(p.price) || 0) : cartItems().reduce((sum, [id, qty]) => sum + (Number(find(id).price) || 0) * qty, 0),
       currency: "INR"
-    });
-    fbq("trackCustom", "PurchaseButtonClick", {
-      product_id: p ? String(p.id) : "cart",
-      product_name: p ? p.name : "MASFA Trade cart"
-    });
+    };
+    const value = items.reduce((sum, [id, qty]) => sum + ((Number(find(id).price) || 0) * qty), 0);
+    if (value > 0) params.value = value;
+    trackMeta("InitiateCheckout", params);
   }
 }, true);
 
@@ -441,7 +479,13 @@ document.addEventListener("click", e => {
   if (!b || b.tagName === "A") return;
   const d = b.dataset;
   if (d.view) location.hash = "product-" + d.view;
-  else if (d.add) { list[d.add] = (list[d.add] || 0) + 1; save(); toast("Added to cart"); }
+  else if (d.add) {
+    list[d.add] = (list[d.add] || 0) + 1;
+    save();
+    const p = find(d.add);
+    if (p) trackMeta("AddToCart", productEventData(p));
+    toast("Added to cart");
+  }
   else if (d.buy) { list[d.buy] = list[d.buy] || 1; save(); showCheckout(); }
   else if (d.img) {
     $("#main").src = src(d.img);
