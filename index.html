@@ -243,8 +243,8 @@ const ALL = [...PRODUCTS, ...MORE];
 const find = id => ALL.find(p => p.id === id);
 const priceHTML = p => p.price ? `<div class="price">₹${p.price}${p.mrp ? `<s>₹${p.mrp}</s>` : ""}</div>` : "";
 const buyButton = id => find(id).soon ? "" : MEESHO[id]
-  ? `<a class="btn" href="${MEESHO[id]}" target="_blank" rel="noopener">Purchase</a>`
-  : `<button class="btn" data-buy="${id}">Purchase</button>`;
+  ? `<a class="btn" data-purchase-click="${id}" href="${MEESHO[id]}" target="_blank" rel="noopener">Purchase</a>`
+  : `<button class="btn" data-purchase-click="${id}" data-buy="${id}">Purchase</button>`;
 const cartItems = () => Object.entries(list).filter(([id]) => find(id) && !find(id).soon);
 let category = "All";
 let list = {};
@@ -382,6 +382,37 @@ async function placeOrder(form) {
     ${WHATSAPP ? `<a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WHATSAPP}?text=${encodeURIComponent(text)}">Send order on WhatsApp</a>` : ""}</div>`);
   $("#msg").value = text;
 }
+
+/* Meta Pixel interaction tracking: product views and purchase intent.
+   A button click is NOT a completed sale, so do not send Purchase here. */
+document.addEventListener("click", e => {
+  const target = e.target.closest("[data-view], [data-purchase-click], #checkout");
+  if (!target || typeof window.fbq !== "function") return;
+  if (target.hasAttribute("data-view")) {
+    const p = find(target.dataset.view);
+    if (p) fbq("track", "ViewContent", {
+      content_name: p.name,
+      content_ids: [String(p.id)],
+      content_type: "product",
+      value: Number(p.price) || 0,
+      currency: "INR"
+    });
+  }
+  if (target.hasAttribute("data-purchase-click") || target.id === "checkout") {
+    const p = target.dataset.purchaseClick ? find(target.dataset.purchaseClick) : null;
+    fbq("track", "InitiateCheckout", {
+      content_name: p ? p.name : "MASFA Trade cart",
+      content_ids: p ? [String(p.id)] : cartItems().map(([id]) => String(id)),
+      content_type: "product",
+      value: p ? (Number(p.price) || 0) : cartItems().reduce((sum, [id, qty]) => sum + (Number(find(id).price) || 0) * qty, 0),
+      currency: "INR"
+    });
+    fbq("trackCustom", "PurchaseButtonClick", {
+      product_id: p ? String(p.id) : "cart",
+      product_name: p ? p.name : "MASFA Trade cart"
+    });
+  }
+}, true);
 
 document.addEventListener("click", e => {
   const b = e.target.closest("button, a, [data-view]");
