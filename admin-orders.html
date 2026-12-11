@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MASFA Trade | Order Admin</title>
+<style>
+*{box-sizing:border-box}body{margin:0;padding:24px;font:16px system-ui;background:#faf8f2;color:#1b211c}
+main{max-width:1050px;margin:auto}h1{color:#123d22}section,.order{background:#fff;border:1px solid #e5e2d8;border-radius:14px;padding:18px;margin:14px 0}
+input,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid #ccc}input{width:100%;max-width:420px;margin:6px 0 12px}button{background:#1f6b36;color:white;border:0;cursor:pointer}button:disabled{opacity:.5}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px}.muted{color:#5d685f}.status{font-weight:700}.warning{color:#9a4d00}.hidden{display:none}.actions{margin-top:12px}.actions label{display:block;margin:10px 0}.actions input[type=checkbox]{width:auto}
+</style></head>
+<body><main>
+<h1>MASFA Trade — Order Admin</h1>
+<p class="muted">Private order dashboard. Do not share this page or admin password publicly.</p>
+<section id="login"><h2>Admin login</h2><label>Admin password</label><br><input id="password" type="password" autocomplete="current-password"><br><button id="loginBtn">Login and load orders</button><p id="loginMsg" class="warning"></p></section>
+<section id="dashboard" class="hidden"><div style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap"><h2>Customer orders</h2><button id="refresh">Refresh</button></div><p id="message" class="muted"></p><div id="orders"></div></section>
+</main>
+<script>
+let token="";
+const el=id=>document.getElementById(id);
+async function load(){
+ el("message").textContent="Loading orders…";
+ try{
+  const r=await fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load orders");
+  el("orders").innerHTML=d.orders.map(o=>`
+   <article class="order"><h3>${esc(o.order_id)} <span class="status">${esc(o.delivery_status)} / ${esc(o.payment_status)}</span></h3>
+   <div class="grid">
+    <div><b>Customer</b><br>${esc(o.customer_name)}<br>${esc(o.mobile)}</div>
+    <div><b>Address</b><br>${esc(o.address)}<br>PIN: ${esc(o.pin_code)}</div>
+    <div><b>Items</b><br>${esc(o.products)}<br>Qty: ${esc(o.quantity)} | Total: ₹${esc(o.total_inr)}</div>
+    <div><b>Meesho Order ID</b><br>${esc(o.meesho_order_id||"Not entered")}<br><b>Purchase event:</b> ${esc(o.purchase_event_status)}</div>
+   </div>
+   ${o.purchase_event_status==="Sent"?"<p class='muted'>Purchase event already sent; no repeat action available.</p>":`
+   <div class="actions"><label>Meesho Order ID</label><input id="meesho-${esc(o.order_id)}" value="${esc(o.meesho_order_id)}" placeholder="Enter Meesho order ID">
+   <label><input type="checkbox" id="verify-${esc(o.order_id)}"> I checked the Meesho Supplier Panel and verified this order is delivered and payment is received/settled.</label>
+   <button data-confirm="${esc(o.order_id)}">Confirm Delivered & Paid + Send Purchase</button></div>`}
+   </article>`).join("")||"<p>No orders found.</p>";
+  el("message").textContent=d.orders.length+" order(s) loaded.";
+ }catch(e){el("message").textContent=e.message;}
+}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+el("loginBtn").onclick=async()=>{token=el("password").value;if(!token)return;el("loginMsg").textContent="";el("dashboard").classList.remove("hidden");await load();if(el("message").textContent.includes("Unauthorized")){el("dashboard").classList.add("hidden");el("loginMsg").textContent="Incorrect password.";token="";}};
+el("refresh").onclick=load;
+el("orders").onclick=async e=>{
+ const b=e.target.closest("[data-confirm]");if(!b)return;
+ const id=b.dataset.confirm,verified=el("verify-"+id),meesho=el("meesho-"+id).value.trim();
+ if(!verified.checked){alert("Please verify delivery and payment in Meesho first.");return;}
+ if(!meesho){alert("Enter the Meesho Order ID.");return;}
+ if(!confirm("You are confirming that this order is delivered and payment is received/settled. Send one Purchase event to Meta?"))return;
+ b.disabled=true;b.textContent="Confirming…";
+ try{
+  const r=await fetch("/api/admin/confirm-delivered",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:id,meesho_order_id:meesho})});
+  const d=await r.json();if(!r.ok)throw Error(d.error||"Confirmation failed.");
+  alert(d.message);await load();
+ }catch(err){alert(err.message);b.disabled=false;b.textContent="Confirm Delivered & Paid + Send Purchase";}
+};
+</script></body></html>
