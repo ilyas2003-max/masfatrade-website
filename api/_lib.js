@@ -41,7 +41,7 @@ async function readRows() {
 async function appendOrder(row) {
   const sheets = sheetsClient();
   await sheets.spreadsheets.values.append({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:M",
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:N",
     valueInputOption:"USER_ENTERED", insertDataOption:"INSERT_ROWS",
     requestBody:{values:[row]}
   });
