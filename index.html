@@ -389,6 +389,8 @@ function showCheckout() {
 }
 
 async function placeOrder(form) {
+  const submit = form.querySelector('button[type="submit"]');
+  if (submit) { submit.disabled = true; submit.textContent = "Submitting…"; }
   const f = Object.fromEntries(new FormData(form));
   const items = cartItems().map(([id, quantity]) => ({
     product_id: String(id),
@@ -396,33 +398,34 @@ async function placeOrder(form) {
     quantity: Number(quantity),
     unit_price: Number(find(id).price) || null
   }));
-  const total = items.every(item => item.unit_price !== null)
-    ? items.reduce((sum, item) => sum + item.unit_price * item.quantity, 0)
-    : null;
-  const orderPreview = {
-    customer: {
-      name: String(f.name || "").trim(),
-      phone: String(f.phone || "").trim(),
-      address: String(f.address || "").trim(),
-      pin: String(f.pin || "").trim()
-    },
-    items,
-    total,
-    created_at: new Date().toISOString(),
-    status: "customer_details_entered_not_submitted"
-  };
-  openModal(`<div class="list"><h2>Review your details</h2>
-    <p class="sub">Your customer details have been entered. This website is not yet connected to an order server, so the order has <strong>not been sent to MASFA Trade</strong>.</p>
-    <h3>Customer</h3>
-    <p><strong>${clean(orderPreview.customer.name)}</strong><br>
-    ${clean(orderPreview.customer.phone)}<br>
-    ${clean(orderPreview.customer.address)}<br>
-    PIN: ${clean(orderPreview.customer.pin)}</p>
-    <h3 style="margin-top:18px">Order items</h3>
-    <ul>${items.map(item => `<li><span>${clean(item.product_name)} × ${item.quantity}</span></li>`).join("")}</ul>
-    ${total !== null ? `<p class="price">Total: ₹${total}</p>` : ""}
-    <p class="sub" style="margin-top:16px">You can close this window. Online order submission and secure order storage will be enabled after the website backend is connected.</p>
-  </div>`);
+  try {
+    const response = await fetch("/api/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        customer: {
+          name: String(f.name || "").trim(),
+          phone: String(f.phone || "").trim(),
+          address: String(f.address || "").trim(),
+          pin: String(f.pin || "").trim()
+        },
+        items
+      })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || "Order submission failed.");
+    list = {};
+    save();
+    openModal(`<div class="list"><h2>Order submitted successfully</h2>
+      <p class="sub">Thank you. MASFA Trade has received your order details.</p>
+      <p><strong>Order ID: ${clean(result.order_id)}</strong></p>
+      <p class="sub" style="margin-top:14px">Our team will verify availability and contact you about fulfilment, delivery and payment. Your order is not marked as delivered or paid at this stage.</p>
+      <button class="btn" id="orderDone">Continue shopping</button>
+    </div>`);
+  } catch (error) {
+    if (submit) { submit.disabled = false; submit.textContent = "Place order"; }
+    toast(error.message || "Could not submit order. Please try again.");
+  }
 }
 
 /* Meta Pixel funnel tracking.
