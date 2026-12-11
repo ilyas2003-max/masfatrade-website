@@ -34,7 +34,7 @@ function orderId() {
 async function readRows() {
   const sheets = sheetsClient();
   const response = await sheets.spreadsheets.values.get({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:M"
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:N"
   });
   return response.data.values || [];
 }
@@ -49,7 +49,7 @@ async function appendOrder(row) {
 async function updateRow(rowNumber,row) {
   const sheets = sheetsClient();
   await sheets.spreadsheets.values.update({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A"+rowNumber+":M"+rowNumber,
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A"+rowNumber+":N"+rowNumber,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
   });
 }
