@@ -15,6 +15,7 @@ module.exports = async function handler(req,res) {
     if (index<1) return res.status(404).json({error:"Order not found."});
     const row = rows[index].slice();
     if (row[11] === "Sent") return res.status(200).json({ok:true,message:"Purchase event was already sent for this order."});
+    if (String(row[13]||"Pending").toLowerCase() !== "approved") return res.status(409).json({error:"This order must be approved before delivery confirmation."});
     if (String(row[9]).toLowerCase() !== "delivered" || String(row[10]).toLowerCase() !== "paid") {
       // The admin must explicitly attest both facts through this confirmation action.
       row[9] = "Delivered";
