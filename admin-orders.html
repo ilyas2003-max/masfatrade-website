@@ -25,6 +25,8 @@ async function load(){
   const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load orders");
   el("orders").innerHTML=d.orders.map(o=>`
    <article class="order"><h3>${esc(o.order_id)} <span class="status">${esc(o.delivery_status)} / ${esc(o.payment_status)}</span></h3>
+   <p><b>Order approval:</b> <span class="status">${esc(o.approval_status||"Pending")}</span></p>
+   ${o.approval_status==="Rejected"?"<p class='warning'>This order was rejected. No fulfilment or Purchase event is allowed.</p>":o.approval_status==="Approved"?"<p class='muted'>Order approved.</p>":`<div class="actions"><button data-approval="Approved" data-order="${esc(o.order_id)}">Approve Order</button> <button data-approval="Rejected" data-order="${esc(o.order_id)}" style="background:#a32626">Reject Order</button></div>`}
    <div class="grid">
     <div><b>Customer</b><br>${esc(o.customer_name)}<br>${esc(o.mobile)}</div>
     <div><b>Address</b><br>${esc(o.address)}<br>PIN: ${esc(o.pin_code)}</div>
@@ -43,6 +45,8 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 el("loginBtn").onclick=async()=>{token=el("password").value;if(!token)return;el("loginMsg").textContent="";el("dashboard").classList.remove("hidden");await load();if(el("message").textContent.includes("Unauthorized")){el("dashboard").classList.add("hidden");el("loginMsg").textContent="Incorrect password.";token="";}};
 el("refresh").onclick=load;
 el("orders").onclick=async e=>{
+ const approval=e.target.closest("[data-approval]");
+ if(approval){const id=approval.dataset.order,status=approval.dataset.approval;if(!confirm(status+" this customer order?"))return;approval.disabled=true;try{const r=await fetch("/api/admin/order-status",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:id,approval_status:status})});const d=await r.json();if(!r.ok)throw Error(d.error||"Could not update order.");alert(d.message);await load();}catch(err){alert(err.message);approval.disabled=false;}return;}
  const b=e.target.closest("[data-confirm]");if(!b)return;
  const id=b.dataset.confirm,verified=el("verify-"+id),meesho=el("meesho-"+id).value.trim();
  if(!verified.checked){alert("Please verify delivery and payment in Meesho first.");return;}
