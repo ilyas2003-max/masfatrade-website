@@ -16,7 +16,7 @@ function sheetsClient() {
   return google.sheets({version:"v4",auth});
 }
 function adminOnly(req,res) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i,"");
   const supplied = Buffer.from(token);
   const expected = Buffer.from(process.env.ADMIN_PASSWORD || "");
   if (!expected.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
