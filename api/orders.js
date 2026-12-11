@@ -26,7 +26,7 @@ module.exports = async function handler(req,res) {
     const row = [
       id,name,phone,address,pin,products,
       safeItems.reduce((sum,x)=>sum+x.quantity,0),total,"",
-      "Pending","Pending","Not sent",new Date().toISOString()
+      "Pending","Pending","Not sent",new Date().toISOString(),"Pending"
     ];
     await appendOrder(row);
     return res.status(201).json({ok:true,order_id:id,message:"Your order has been submitted successfully."});
