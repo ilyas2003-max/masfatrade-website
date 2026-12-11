@@ -17,9 +17,9 @@ function sheetsClient() {
 }
 function adminOnly(req,res) {
   const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
-  if (!process.env.ADMIN_PASSWORD || !token || !crypto.timingSafeEqual(
-    Buffer.from(token), Buffer.from(process.env.ADMIN_PASSWORD)
-  )) {
+  const supplied = Buffer.from(token);
+  const expected = Buffer.from(process.env.ADMIN_PASSWORD || "");
+  if (!expected.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
     res.status(401).json({error:"Unauthorized"});
     return false;
   }
