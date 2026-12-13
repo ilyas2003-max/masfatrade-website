@@ -31,7 +31,26 @@ module.exports = async function handler(req,res) {
     await appendOrder(row);
     return res.status(201).json({ok:true,order_id:id,message:"Your order has been submitted successfully."});
   } catch (error) {
-    console.error("Order submission failed:",error);
-    return res.status(500).json({error:"We could not submit your order. Please try again later."});
+    // Detailed diagnostics stay in Vercel Function Logs; never return secrets.
+    console.error("Order submission failed:", {
+      message: error && error.message,
+      code: error && (error.code || error.status),
+      errors: error && error.errors
+    });
+    const message = String(error && error.message || "");
+    const code = Number(error && (error.code || error.status)) || 0;
+    let userMessage = "Order could not be saved. Please try again later.";
+    if (message.includes("Server configuration is incomplete")) {
+      userMessage = message;
+    } else if (/DECODER|PEM|private key|invalid.*key/i.test(message)) {
+      userMessage = "Google service-account private key is not in a valid format. Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.";
+    } else if (code === 403 || /permission|not have permission|forbidden/i.test(message)) {
+      userMessage = "Google Sheets denied access. Confirm the spreadsheet is shared as Editor with the service-account email.";
+    } else if (code === 404 || /not found/i.test(message)) {
+      userMessage = "Google spreadsheet or sheet tab was not found. Check GOOGLE_SHEET_ID and the spreadsheet tab.";
+    } else if (code === 400) {
+      userMessage = "Google Sheets rejected the order data or range. Check the spreadsheet tab and its column layout.";
+    }
+    return res.status(500).json({error:userMessage});
   }
 };
