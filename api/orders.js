@@ -10,7 +10,7 @@ module.exports = async function handler(req,res) {
     const phone = clean(customer.phone,20);
     const address = clean(customer.address,500);
     const pin = clean(customer.pin,6);
-    if (!name || !/^[0-9+ ]{10,15}$/.test(phone) || !address || !/^\\d{6}$/.test(pin) || !items.length || items.length > 30) {
+    if (!name || !/^[0-9+ ]{10,15}$/.test(phone) || !address || !/^\d{6}$/.test(pin) || !items.length || items.length > 30) {
       return res.status(400).json({error:"Please provide valid customer details and order items."});
     }
     const safeItems = items.map(item => ({
