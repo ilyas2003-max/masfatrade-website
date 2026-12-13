@@ -33,7 +33,7 @@ async function load(){
     <div><b>Items</b><br>${esc(o.products)}<br>Qty: ${esc(o.quantity)} | Total: ₹${esc(o.total_inr)}</div>
     <div><b>Meesho Order ID</b><br>${esc(o.meesho_order_id||"Not entered")}<br><b>Purchase event:</b> ${esc(o.purchase_event_status)}</div>
    </div>
-   ${o.purchase_event_status==="Sent"?"<p class='muted'>Purchase event already sent; no repeat action available.</p>":o.approval_status==="Rejected"?"<p class='warning'>Rejected order cannot be marked delivered or sent as a Purchase.</p>":`
+   ${o.purchase_event_status==="Sent"?"<p class='muted'>Purchase event already sent; no repeat action available.</p>":o.approval_status==="Rejected"?"<p class='warning'>Rejected order cannot be marked delivered or sent as a Purchase.</p>":o.approval_status!=="Approved"?"<p class='muted'>Approve this order before entering fulfilment details or confirming delivery.</p>":`
    <div class="actions"><label>Meesho Order ID</label><input id="meesho-${esc(o.order_id)}" value="${esc(o.meesho_order_id)}" placeholder="Enter Meesho order ID">
    <label><input type="checkbox" id="verify-${esc(o.order_id)}"> I checked the Meesho Supplier Panel and verified this order is delivered and payment is received/settled.</label>
    <button data-confirm="${esc(o.order_id)}">Confirm Delivered & Paid + Send Purchase</button></div>`}
