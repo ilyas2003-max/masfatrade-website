@@ -42,6 +42,12 @@ module.exports = async function handler(req,res) {
     let userMessage = "Order could not be saved. Please try again later.";
     if (message.includes("Server configuration is incomplete")) {
       userMessage = message;
+    } else if (message.includes("Orders worksheet tab gid")) {
+      // The spreadsheet was reached, but the configured tab ID was not present.
+      userMessage = message;
+    } else if (code === 404) {
+      // Do not conflate a missing spreadsheet with a missing worksheet tab.
+      userMessage = "Google could not find this spreadsheet. In Vercel, check that GOOGLE_SHEET_ID contains only the ID from the URL (not the full URL), and that the sheet is shared with the service-account email.";
     } else if (/DECODER|PEM|private key|invalid.*key/i.test(message)) {
       userMessage = "Google service-account private key is not in a valid format. Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.";
     } else if (code === 403 || /permission|not have permission|forbidden/i.test(message)) {
