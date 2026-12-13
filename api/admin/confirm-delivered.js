@@ -23,7 +23,7 @@ module.exports = async function handler(req,res) {
     }
     row[8] = String(meesho_order_id).trim().slice(0,100);
     const eventId = "masfa_" + crypto.createHash("sha256").update(String(order_id)).digest("hex").slice(0,32);
-    const phone = String(row[2]||"").replace(/\\D/g,"");
+    const phone = String(row[2]||"").replace(/\D/g,"");
     const userData = {ph:[hash(phone)],country:[hash("in")]};
     const event = {
       event_name:"Purchase",event_time:Math.floor(Date.now()/1000),event_id:eventId,
