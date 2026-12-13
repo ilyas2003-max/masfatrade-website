@@ -31,25 +31,43 @@ function clean(value,max=500) {
 function orderId() {
   return "MST-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
+const ORDERS_TAB_ID = 675340174;
+async function ordersRange(sheets, cells) {
+  const metadata = await sheets.spreadsheets.get({
+    spreadsheetId:process.env.GOOGLE_SHEET_ID,
+    fields:"sheets.properties(sheetId,title)"
+  });
+  const tabs = metadata.data.sheets || [];
+  const tab = tabs.find(s => Number(s.properties && s.properties.sheetId) === ORDERS_TAB_ID);
+  if (!tab || !tab.properties || !tab.properties.title) {
+    const available = tabs.map(s => String(s.properties && s.properties.title || "")).filter(Boolean);
+    throw new Error("Orders worksheet tab gid " + ORDERS_TAB_ID + " was not found. Available tabs: " + available.join(", "));
+  }
+  const title = String(tab.properties.title).replace(/'/g, "''");
+  return "'" + title + "'!" + cells;
+}
 async function readRows() {
   const sheets = sheetsClient();
+  const range = await ordersRange(sheets, "A:N");
   const response = await sheets.spreadsheets.values.get({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:N"
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range
   });
   return response.data.values || [];
 }
 async function appendOrder(row) {
   const sheets = sheetsClient();
+  const range = await ordersRange(sheets, "A:N");
   await sheets.spreadsheets.values.append({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A:N",
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
     valueInputOption:"USER_ENTERED", insertDataOption:"INSERT_ROWS",
     requestBody:{values:[row]}
   });
 }
 async function updateRow(rowNumber,row) {
   const sheets = sheetsClient();
+  const range = await ordersRange(sheets, "A"+rowNumber+":N"+rowNumber);
   await sheets.spreadsheets.values.update({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range:"A"+rowNumber+":N"+rowNumber,
+    spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
   });
 }
