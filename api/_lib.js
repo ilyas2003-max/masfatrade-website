@@ -33,10 +33,16 @@ function orderId() {
 }
 const ORDERS_TAB_ID = 675340174;
 async function ordersRange(sheets, cells) {
-  const metadata = await sheets.spreadsheets.get({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID,
-    fields:"sheets.properties(sheetId,title)"
-  });
+  let metadata;
+  try {
+    metadata = await sheets.spreadsheets.get({
+      spreadsheetId:process.env.GOOGLE_SHEET_ID,
+      fields:"sheets.properties(sheetId,title)"
+    });
+  } catch (error) {
+    error.masfaStage = "spreadsheet_metadata_read";
+    throw error;
+  }
   const tabs = metadata.data.sheets || [];
   const tab = tabs.find(s => Number(s.properties && s.properties.sheetId) === ORDERS_TAB_ID);
   if (!tab || !tab.properties || !tab.properties.title) {
@@ -57,11 +63,16 @@ async function readRows() {
 async function appendOrder(row) {
   const sheets = sheetsClient();
   const range = await ordersRange(sheets, "A:N");
-  await sheets.spreadsheets.values.append({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
-    valueInputOption:"USER_ENTERED", insertDataOption:"INSERT_ROWS",
-    requestBody:{values:[row]}
-  });
+  try {
+    await sheets.spreadsheets.values.append({
+      spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
+      valueInputOption:"USER_ENTERED", insertDataOption:"INSERT_ROWS",
+      requestBody:{values:[row]}
+    });
+  } catch (error) {
+    error.masfaStage = "append_order_row";
+    throw error;
+  }
 }
 async function updateRow(rowNumber,row) {
   const sheets = sheetsClient();
