@@ -23,31 +23,37 @@ module.exports = async function handler(req,res) {
       ? safeItems.reduce((sum,x)=>sum+x.quantity*x.unit_price,0) : "";
     const id = orderId();
     const products = safeItems.map(x=>x.product_name+" x "+x.quantity).join("; ");
+    const createdAt = new Date().toISOString();
     const row = [
       id,name,phone,address,pin,products,
       safeItems.reduce((sum,x)=>sum+x.quantity,0),total,"",
-      "Pending","Pending","Not sent",new Date().toISOString(),"Pending"
+      "Pending","Pending","Not sent",createdAt,"Pending",createdAt
     ];
+    if (row.length !== 15) throw new Error("Internal order row must contain exactly 15 columns.");
     await appendOrder(row);
     return res.status(201).json({ok:true,order_id:id,message:"Your order has been submitted successfully."});
   } catch (error) {
-    // Detailed diagnostics stay in Vercel Function Logs; never return secrets.
+    // Detailed diagnostics stay in Vercel Function Logs; never return secrets or customer data.
     console.error("Order submission failed:", {
       stage: error && error.masfaStage || "before_or_during_sheet_write",
       message: error && error.message,
       code: error && (error.code || error.status),
-      errors: error && error.errors
+      googleError: error && error.response && error.response.data && error.response.data.error
+        ? {
+            code: error.response.data.error.code,
+            status: error.response.data.error.status,
+            message: error.response.data.error.message
+          }
+        : undefined
     });
     const message = String(error && error.message || "");
-    const code = Number(error && (error.code || error.status)) || 0;
+    const code = Number(error && (error.code || error.status || (error.response && error.response.status))) || 0;
     let userMessage = "Order could not be saved. Please try again later.";
     if (message.includes("Server configuration is incomplete")) {
       userMessage = message;
     } else if (message.includes("Orders worksheet tab gid")) {
-      // The spreadsheet was reached, but the configured tab ID was not present.
       userMessage = message;
     } else if (code === 404) {
-      // Do not conflate a missing spreadsheet with a missing worksheet tab.
       userMessage = "Google could not find this spreadsheet. In Vercel, check that GOOGLE_SHEET_ID contains only the ID from the URL (not the full URL), and that the sheet is shared with the service-account email.";
     } else if (/DECODER|PEM|private key|invalid.*key/i.test(message)) {
       userMessage = "Google service-account private key is not in a valid format. Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.";
