@@ -33,6 +33,7 @@ module.exports = async function handler(req,res) {
   } catch (error) {
     // Detailed diagnostics stay in Vercel Function Logs; never return secrets.
     console.error("Order submission failed:", {
+      stage: error && error.masfaStage || "before_or_during_sheet_write",
       message: error && error.message,
       code: error && (error.code || error.status),
       errors: error && error.errors
@@ -51,7 +52,12 @@ module.exports = async function handler(req,res) {
     } else if (/DECODER|PEM|private key|invalid.*key/i.test(message)) {
       userMessage = "Google service-account private key is not in a valid format. Check GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY in Vercel.";
     } else if (code === 403 || /permission|not have permission|forbidden/i.test(message)) {
-      userMessage = "Google Sheets denied access. Confirm the spreadsheet is shared as Editor with the service-account email.";
+      const stage = error && error.masfaStage;
+      userMessage = stage === "spreadsheet_metadata_read"
+        ? "Google denied access while reading the spreadsheet. Verify GOOGLE_SHEET_ID and that the exact service-account email in Vercel has Editor access."
+        : stage === "append_order_row"
+          ? "Google allowed the spreadsheet lookup but denied writing the order. Check that the exact service-account email in Vercel has Editor access to this spreadsheet."
+          : "Google Sheets denied access. Check the service-account identity and spreadsheet sharing.";
     } else if (code === 404 || /not found/i.test(message)) {
       userMessage = "Google spreadsheet or sheet tab was not found. Check GOOGLE_SHEET_ID and the spreadsheet tab.";
     } else if (code === 400) {
