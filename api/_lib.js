@@ -54,7 +54,7 @@ async function ordersRange(sheets, cells) {
 }
 async function readRows() {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:N");
+  const range = await ordersRange(sheets, "A:O");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId:process.env.GOOGLE_SHEET_ID, range
   });
@@ -62,7 +62,7 @@ async function readRows() {
 }
 async function appendOrder(row) {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:N");
+  const range = await ordersRange(sheets, "A:O");
   try {
     await sheets.spreadsheets.values.append({
       spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
@@ -76,7 +76,7 @@ async function appendOrder(row) {
 }
 async function updateRow(rowNumber,row) {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A"+rowNumber+":N"+rowNumber);
+  const range = await ordersRange(sheets, "A"+rowNumber+":O"+rowNumber);
   await sheets.spreadsheets.values.update({
     spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
