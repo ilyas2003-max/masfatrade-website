@@ -385,47 +385,43 @@ function showCheckout() {
       <label>Mobile number<input name="phone" type="tel" required pattern="[0-9+ ]{10,15}" autocomplete="tel"></label>
       <label>Delivery address<textarea name="address" rows="3" required autocomplete="street-address"></textarea></label>
       <label>PIN code<input name="pin" required pattern="[0-9]{6}" inputmode="numeric" autocomplete="postal-code"></label>
-      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button class="btn">Place order</button></div>
+      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button type="submit" class="btn" id="placeOrderButton">Place order</button></div>
+      <p id="orderStatus" role="alert" aria-live="polite" hidden style="margin-top:12px;padding:12px;border-radius:10px;background:#fff2e8;color:#8a3b12"></p>
     </form></div>`);
 }
 
 async function placeOrder(form) {
   const submit = form.querySelector('button[type="submit"]');
+  const status = form.querySelector("#orderStatus");
+  if (!form.reportValidity()) return;
   if (submit) { submit.disabled = true; submit.textContent = "Submitting…"; }
+  if (status) { status.hidden = true; status.textContent = ""; }
   const f = Object.fromEntries(new FormData(form));
   const items = cartItems().map(([id, quantity]) => ({
-    product_id: String(id),
-    product_name: find(id).name,
-    quantity: Number(quantity),
+    product_id: String(id), product_name: find(id).name, quantity: Number(quantity),
     unit_price: Number(find(id).price) || null
   }));
   try {
     const response = await fetch("/api/orders", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        customer: {
-          name: String(f.name || "").trim(),
-          phone: String(f.phone || "").trim(),
-          address: String(f.address || "").trim(),
-          pin: String(f.pin || "").trim()
-        },
-        items
-      })
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({customer:{name:String(f.name||"").trim(),phone:String(f.phone||"").trim(),address:String(f.address||"").trim(),pin:String(f.pin||"").trim()},items})
     });
-    const result = await response.json();
-    if (!response.ok) throw new Error(result.error || "Order submission failed.");
-    list = {};
-    save();
+    const raw = await response.text();
+    let result = {};
+    try { result = raw ? JSON.parse(raw) : {}; } catch {}
+    if (!response.ok) throw new Error(result.error || `Order request failed (HTTP ${response.status}). Please contact the site administrator.`);
+    if (!result.order_id) throw new Error("The server did not return an order number. Please check with MASFA Trade before submitting again.");
+    list = {}; save();
     openModal(`<div class="list"><h2>Order submitted successfully</h2>
       <p class="sub">Thank you. MASFA Trade has received your order details.</p>
       <p><strong>Order ID: ${clean(result.order_id)}</strong></p>
       <p class="sub" style="margin-top:14px">Our team will verify availability and contact you about fulfilment, delivery and payment. Your order is not marked as delivered or paid at this stage.</p>
-      <button class="btn" id="orderDone">Continue shopping</button>
-    </div>`);
+      <button class="btn" id="orderDone">Continue shopping</button></div>`);
   } catch (error) {
     if (submit) { submit.disabled = false; submit.textContent = "Place order"; }
-    toast(error.message || "Could not submit order. Please try again.");
+    const message = error.message || "Could not submit your order. Please try again.";
+    if (status) { status.textContent = message; status.hidden = false; }
+    else toast(message);
   }
 }
 
