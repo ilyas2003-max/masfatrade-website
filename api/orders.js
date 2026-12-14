@@ -16,11 +16,14 @@ module.exports = async function handler(req,res) {
     const safeItems = items.map(item => ({
       product_name:clean(item.product_name,120),
       quantity:Math.max(1,Math.min(99,Number.parseInt(item.quantity,10)||1)),
-      unit_price:Number.isFinite(Number(item.unit_price)) && Number(item.unit_price)>0 ? Number(item.unit_price) : null
+      unit_price:Number(item.unit_price)
     })).filter(item => item.product_name);
     if (!safeItems.length) return res.status(400).json({error:"No valid products in this order."});
-    const total = safeItems.every(x => x.unit_price !== null)
-      ? safeItems.reduce((sum,x)=>sum+x.quantity*x.unit_price,0) : "";
+    if (safeItems.some(item => !Number.isFinite(item.unit_price) || item.unit_price <= 0)) {
+      return res.status(400).json({error:"A valid selling price is missing for one or more products. Please contact MASFA Trade before placing this order."});
+    }
+    // Calculate the order amount from the selected products and quantities.
+    const total = Number(safeItems.reduce((sum,item)=>sum + item.quantity * item.unit_price,0).toFixed(2));
     const id = orderId();
     const products = safeItems.map(x=>x.product_name+" x "+x.quantity).join("; ");
     const orderDate = new Date().toISOString();
