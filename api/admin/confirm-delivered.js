@@ -11,11 +11,15 @@ module.exports = async function handler(req,res) {
   if (req.method !== "POST") return res.status(405).json({error:"Method not allowed"});
   if (!adminOnly(req,res)) return;
   try {
-    const {order_id,meesho_order_id} = req.body || {};
+    const {order_id,meesho_order_id,total_inr} = req.body || {};
     const orderId = String(order_id || "").trim();
     const meeshoId = String(meesho_order_id || "").trim();
+    const purchaseValue = Number(total_inr);
     if (!orderId || !meeshoId) {
       return res.status(400).json({error:"Order ID and Meesho Order ID are required."});
+    }
+    if (!Number.isFinite(purchaseValue) || purchaseValue <= 0) {
+      return res.status(400).json({error:"Enter the actual order total in INR. A valid amount is required before sending Meta Purchase."});
     }
 
     let rows;
@@ -36,6 +40,7 @@ module.exports = async function handler(req,res) {
     }
 
     // Save the delivery/payment confirmation first. This writes only columns A:M.
+    row[7] = purchaseValue.toFixed(2);
     row[8] = meeshoId.slice(0,100);
     row[9] = "Delivered";
     row[10] = "Paid";
@@ -52,11 +57,6 @@ module.exports = async function handler(req,res) {
       return res.status(503).json({
         error:"Delivery and payment were saved in Google Sheets. Meta Purchase is still pending because META_ACCESS_TOKEN or META_PIXEL_ID is missing from Vercel Production environment variables."
       });
-    }
-
-    const purchaseValue = Number(String(row[7] || "").replace(/[^0-9.]/g,""));
-    if (!Number.isFinite(purchaseValue) || purchaseValue <= 0) {
-      return res.status(400).json({error:"Delivery and payment are saved, but Purchase was not sent: the Total (INR) cell in column H is blank or invalid. Enter the actual order amount before sending the event."});
     }
 
     const eventId = "masfa_" + crypto.createHash("sha256").update(orderId).digest("hex").slice(0,32);
