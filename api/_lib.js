@@ -79,14 +79,14 @@ async function ordersRange(sheets, cells) {
     return "'" + title + "'!" + cells;
   }
 
-  // Identify the correct worksheet by its 13 column headings instead of relying on an old tab ID.
+  // Identify the correct worksheet by its 15 column headings instead of relying on an old tab ID.
   for (const tab of tabs) {
     const title = String(tab.properties && tab.properties.title || "");
     if (!title) continue;
     const safeTitle = title.replace(/'/g, "''");
     const headerResponse = await sheets.spreadsheets.values.get({
       spreadsheetId:spreadsheetId(),
-      range:"'" + safeTitle + "'!A1:M1"
+      range:"'" + safeTitle + "'!A1:O1"
     });
     const headers = (headerResponse.data.values && headerResponse.data.values[0] || []).map(normalizeHeader);
     const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
@@ -107,7 +107,7 @@ async function appendOrder(row) {
     throw new Error("Order row must contain exactly 15 values for columns A:O.");
   }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:M");
+  const range = await ordersRange(sheets, "A:O");
   try {
     await sheets.spreadsheets.values.append({
       spreadsheetId:spreadsheetId(), range,
@@ -120,11 +120,11 @@ async function appendOrder(row) {
   }
 }
 async function updateRow(rowNumber,row) {
-  if (!Array.isArray(row) || row.length !== 13) {
+  if (!Array.isArray(row) || row.length !== 15) {
     throw new Error("Updated order row must contain exactly 15 values for columns A:O.");
   }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A"+rowNumber+":M"+rowNumber);
+  const range = await ordersRange(sheets, "A"+rowNumber+":O"+rowNumber);
   await sheets.spreadsheets.values.update({
     spreadsheetId:spreadsheetId(), range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
