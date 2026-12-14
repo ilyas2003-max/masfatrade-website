@@ -33,6 +33,8 @@ async function load(){
    </div>
    ${o.purchase_event_status==="Sent"?"<p class='muted'>Purchase event already sent; no repeat action available.</p>":`
    <div class="actions"><label>Meesho Order ID</label><input id="meesho-${esc(o.order_id)}" value="${esc(o.meesho_order_id)}" placeholder="Enter Meesho order ID">
+   <label>Actual order total (INR) — required for Meta Purchase</label><input id="amount-${esc(o.order_id)}" type="number" min="0.01" step="0.01" value="${esc(o.total_inr)}" placeholder="Enter actual paid order amount">
+   <p class="muted">Enter the actual order amount confirmed for this order. It will be saved in Google Sheets column H (A:M layout remains unchanged).</p>
    <label><input type="checkbox" id="verify-${esc(o.order_id)}"> I checked the Meesho Supplier Panel and verified this order is delivered and payment is received/settled.</label>
    <button data-confirm="${esc(o.order_id)}">Confirm Delivered & Paid + Send Purchase</button></div>`}
    </article>`).join("")||"<p>No orders found.</p>";
@@ -45,12 +47,14 @@ el("refresh").onclick=load;
 el("orders").onclick=async e=>{
  const b=e.target.closest("[data-confirm]");if(!b)return;
  const id=b.dataset.confirm,verified=el("verify-"+id),meesho=el("meesho-"+id).value.trim();
+ const amount=Number(el("amount-"+id).value);
  if(!verified.checked){alert("Please verify delivery and payment in Meesho first.");return;}
  if(!meesho){alert("Enter the Meesho Order ID.");return;}
- if(!confirm("You are confirming that this order is delivered and payment is received/settled. Send one Purchase event to Meta?"))return;
+ if(!Number.isFinite(amount)||amount<=0){alert("Enter the actual order total in INR. Meta Purchase requires a valid amount.");el("amount-"+id).focus();return;}
+ if(!confirm("You are confirming that this order is delivered and payment is received/settled. The entered amount will be saved and one Purchase event will be sent to Meta. Continue?"))return;
  b.disabled=true;b.textContent="Confirming…";
  try{
-  const r=await fetch("/api/admin/confirm-delivered",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:id,meesho_order_id:meesho})});
+  const r=await fetch("/api/admin/confirm-delivered",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify({order_id:id,meesho_order_id:meesho,total_inr:amount})});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Confirmation failed.");
   alert(d.message);await load();
  }catch(err){alert(err.message);b.disabled=false;b.textContent="Confirm Delivered & Paid + Send Purchase";}
