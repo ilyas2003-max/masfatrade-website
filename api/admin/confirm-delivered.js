@@ -35,6 +35,10 @@ module.exports = async function handler(req,res) {
 
     const row = (rows[index] || []).slice(0,13);
     while (row.length < 13) row.push("");
+    if (String(row[9] || "").trim() !== "Approved") {
+      return res.status(409).json({error:"Approve this order in the admin panel before confirming delivery and payment."});
+    }
+
     if (String(row[11]).trim().toLowerCase() === "sent") {
       return res.status(200).json({ok:true,message:"Purchase event was already sent for this order."});
     }
