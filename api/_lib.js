@@ -1,7 +1,7 @@
 const { google } = require("googleapis");
 const crypto = require("crypto");
 
-const DEFAULT_GOOGLE_SHEET_ID = "1DnQ1ifI-ql4Ay_1dVmrRrzy4SGuaMkn3";
+const DEFAULT_GOOGLE_SHEET_ID = "1ln7R0AWOh2M2zNB0-fEzhQwCt04DZyt3pXg7QjKk_Kw";
 const REQUIRED_HEADERS = [
   ["order id"],
   ["customer name"],
