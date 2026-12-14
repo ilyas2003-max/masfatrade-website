@@ -21,7 +21,6 @@ module.exports = async function handler(req,res) {
 
     // This admin action explicitly confirms that delivery and payment have both been verified.
     row[9] = "Delivered";
-    row[13] = "Completed";
     row[10] = "Paid";
     row[8] = String(meesho_order_id).trim().slice(0,100);
 
