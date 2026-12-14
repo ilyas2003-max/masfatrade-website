@@ -33,7 +33,8 @@ function sheetsClient() {
   return google.sheets({version:"v4",auth});
 }
 function spreadsheetId() {
-  return process.env.GOOGLE_SHEET_ID || DEFAULT_GOOGLE_SHEET_ID;
+  // This project is intentionally connected to the spreadsheet supplied by the site owner.
+  return DEFAULT_GOOGLE_SHEET_ID;
 }
 function adminOnly(req,res) {
   const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
