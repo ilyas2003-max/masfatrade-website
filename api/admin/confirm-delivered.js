@@ -55,7 +55,7 @@ module.exports = async function handler(req,res) {
     }
 
     const eventId = "masfa_" + crypto.createHash("sha256").update(orderId).digest("hex").slice(0,32);
-    const phone = String(row[2] || "").replace(/\\D/g,"");
+    const phone = String(row[2] || "").replace(/\D/g,"");
     const userData = {country:[hash("in")]};
     if (phone) userData.ph = [hash(phone)];
     const event = {
