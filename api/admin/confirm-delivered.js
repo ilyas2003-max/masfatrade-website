@@ -54,6 +54,11 @@ module.exports = async function handler(req,res) {
       });
     }
 
+    const purchaseValue = Number(String(row[7] || "").replace(/[^0-9.]/g,""));
+    if (!Number.isFinite(purchaseValue) || purchaseValue <= 0) {
+      return res.status(400).json({error:"Delivery and payment are saved, but Purchase was not sent: the Total (INR) cell in column H is blank or invalid. Enter the actual order amount before sending the event."});
+    }
+
     const eventId = "masfa_" + crypto.createHash("sha256").update(orderId).digest("hex").slice(0,32);
     const phone = String(row[2] || "").replace(/\D/g,"");
     const userData = {country:[hash("in")]};
@@ -71,7 +76,7 @@ module.exports = async function handler(req,res) {
       user_data:userData,
       custom_data:{
         currency:"INR",
-        value:Number(String(row[7] || "").replace(/[^0-9.]/g,"")) || 0,
+        value:purchaseValue,
         content_type:"product",
         content_name:String(row[5] || "MASFA Trade order")
       }
