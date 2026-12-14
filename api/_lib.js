@@ -140,4 +140,19 @@ async function updateRow(rowNumber,row) {
 function hash(value) {
   return crypto.createHash("sha256").update(String(value).trim().toLowerCase()).digest("hex");
 }
-module.exports = {clean,orderId,readRows,appendOrder,updateRow,adminOnly,hash};
+async function deleteOrderRow(rowNumber) {
+  const sheets = sheetsClient();
+  const metadata = await sheets.spreadsheets.get({spreadsheetId:spreadsheetId(),fields:"sheets.properties(sheetId,title)"});
+  for (const tab of (metadata.data.sheets || [])) {
+    const title = String(tab.properties && tab.properties.title || ""); if (!title) continue;
+    const safeTitle = title.replace(/'/g, "''");
+    const response = await sheets.spreadsheets.values.get({spreadsheetId:spreadsheetId(),range:"'"+safeTitle+"'!A1:M1"});
+    const headers = (response.data.values && response.data.values[0] || []).map(normalizeHeader);
+    if (REQUIRED_HEADERS.every((aliases,index)=>aliases.includes(headers[index]||""))) {
+      await sheets.spreadsheets.batchUpdate({spreadsheetId:spreadsheetId(),requestBody:{requests:[{deleteDimension:{range:{sheetId:tab.properties.sheetId,dimension:"ROWS",startIndex:rowNumber-1,endIndex:rowNumber}}}]}});
+      return;
+    }
+  }
+  throw new Error("Could not identify the 13-column MASFA worksheet for deletion.");
+}
+module.exports = {clean,orderId,readRows,appendOrder,updateRow,deleteOrderRow,adminOnly,hash};
