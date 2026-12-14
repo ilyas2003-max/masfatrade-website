@@ -23,17 +23,17 @@ module.exports = async function handler(req,res) {
       ? safeItems.reduce((sum,x)=>sum+x.quantity*x.unit_price,0) : "";
     const id = orderId();
     const products = safeItems.map(x=>x.product_name+" x "+x.quantity).join("; ");
-    const createdAt = new Date().toISOString();
+    const orderDate = new Date().toISOString();
+    // Exactly 13 values, matching Google Sheets columns A:M.
     const row = [
       id,name,phone,address,pin,products,
       safeItems.reduce((sum,x)=>sum+x.quantity,0),total,"",
-      "Pending","Pending","Not sent",createdAt,"Pending",createdAt
+      "Pending","Pending","Not sent",orderDate
     ];
-    if (row.length !== 15) throw new Error("Internal order row must contain exactly 15 columns.");
+    if (row.length !== 13) throw new Error("Internal order row must contain exactly 13 columns.");
     await appendOrder(row);
     return res.status(201).json({ok:true,order_id:id,message:"Your order has been submitted successfully."});
   } catch (error) {
-    // Detailed diagnostics stay in Vercel Function Logs; never return secrets or customer data.
     console.error("Order submission failed:", {
       stage: error && error.masfaStage || "before_or_during_sheet_write",
       message: error && error.message,
@@ -67,7 +67,7 @@ module.exports = async function handler(req,res) {
     } else if (code === 404 || /not found/i.test(message)) {
       userMessage = "Google spreadsheet or sheet tab was not found. Check GOOGLE_SHEET_ID and the spreadsheet tab.";
     } else if (code === 400) {
-      userMessage = "Google Sheets rejected the order data or range. Check the spreadsheet tab and its column layout.";
+      userMessage = "Google Sheets rejected the order data or range. Check the spreadsheet tab and its 13-column layout (A:M).";
     }
     return res.status(500).json({error:userMessage});
   }
