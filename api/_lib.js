@@ -16,9 +16,7 @@ const REQUIRED_HEADERS = [
   ["payment status"],
   ["meta purchase status", "purchase event status", "purchase status"],
   ["order date"],
-  ["order status"],
-  ["created at"]
-];
+ ];
 
 function config() {
   const required = ["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "ADMIN_PASSWORD"];
@@ -79,35 +77,35 @@ async function ordersRange(sheets, cells) {
     return "'" + title + "'!" + cells;
   }
 
-  // Identify the correct worksheet by its 15 column headings instead of relying on an old tab ID.
+  // Identify the correct worksheet by its 13 column headings instead of relying on an old tab ID.
   for (const tab of tabs) {
     const title = String(tab.properties && tab.properties.title || "");
     if (!title) continue;
     const safeTitle = title.replace(/'/g, "''");
     const headerResponse = await sheets.spreadsheets.values.get({
       spreadsheetId:spreadsheetId(),
-      range:"'" + safeTitle + "'!A1:O1"
+      range:"'" + safeTitle + "'!A1:M1"
     });
     const headers = (headerResponse.data.values && headerResponse.data.values[0] || []).map(normalizeHeader);
     const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
     if (matches) return "'" + safeTitle + "'!" + cells;
   }
-  throw new Error("No worksheet tab has the required 15 MASFA order headings in columns A:O. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date, Order Status, Created At. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+  throw new Error("No worksheet tab has the required 15 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date, Order Status, Created At. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
 }
 async function readRows() {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:O");
+  const range = await ordersRange(sheets, "A:M");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId:spreadsheetId(), range
   });
   return response.data.values || [];
 }
 async function appendOrder(row) {
-  if (!Array.isArray(row) || row.length !== 15) {
-    throw new Error("Order row must contain exactly 15 values for columns A:O.");
+  if (!Array.isArray(row) || row.length !== 13) {
+    throw new Error("Order row must contain exactly 13 values for columns A:M.");
   }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:O");
+  const range = await ordersRange(sheets, "A:M");
   try {
     await sheets.spreadsheets.values.append({
       spreadsheetId:spreadsheetId(), range,
@@ -120,11 +118,11 @@ async function appendOrder(row) {
   }
 }
 async function updateRow(rowNumber,row) {
-  if (!Array.isArray(row) || row.length !== 15) {
-    throw new Error("Updated order row must contain exactly 15 values for columns A:O.");
+  if (!Array.isArray(row) || row.length !== 13) {
+    throw new Error("Updated order row must contain exactly 13 values for columns A:M.");
   }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A"+rowNumber+":O"+rowNumber);
+  const range = await ordersRange(sheets, "A"+rowNumber+":M"+rowNumber);
   await sheets.spreadsheets.values.update({
     spreadsheetId:spreadsheetId(), range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
