@@ -38,11 +38,13 @@ module.exports = async function handler(req,res) {
       stage: error && error.masfaStage || "before_or_during_sheet_write",
       message: error && error.message,
       code: error && (error.code || error.status),
+      tab: error && error.masfaTab,
       googleError: error && error.response && error.response.data && error.response.data.error
         ? {
             code: error.response.data.error.code,
             status: error.response.data.error.status,
-            message: error.response.data.error.message
+            message: error.response.data.error.message,
+            details: error.response.data.error.errors
           }
         : undefined
     });
@@ -66,8 +68,11 @@ module.exports = async function handler(req,res) {
           : "Google Sheets denied access. Check the service-account identity and spreadsheet sharing.";
     } else if (code === 404 || /not found/i.test(message)) {
       userMessage = "Google spreadsheet or sheet tab was not found. Check GOOGLE_SHEET_ID and the spreadsheet tab.";
+    } else if (error && error.masfaStage === "worksheet_header_mismatch") {
+      userMessage = error.message;
     } else if (code === 400) {
-      userMessage = "Google Sheets rejected the order data or range. Check the spreadsheet tab and its 13-column layout (A:M).";
+      const googleMessage = error && error.response && error.response.data && error.response.data.error && error.response.data.error.message;
+      userMessage = "Google Sheets rejected the request" + (error && error.masfaStage ? " during " + error.masfaStage.replace(/_/g, " ") : "") + (googleMessage ? ": " + googleMessage : ".") + " Confirm the worksheet has the 13 headings in A:M.";
     }
     return res.status(500).json({error:userMessage});
   }
