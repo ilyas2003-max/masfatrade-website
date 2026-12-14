@@ -1,8 +1,25 @@
 const { google } = require("googleapis");
 const crypto = require("crypto");
 
+const DEFAULT_GOOGLE_SHEET_ID = "1DnQ1ifI-ql4Ay_1dVmrRrzy4SGuaMkn3";
+const REQUIRED_HEADERS = [
+  ["order id"],
+  ["customer name"],
+  ["mobile", "phone"],
+  ["address"],
+  ["pin code", "pincode"],
+  ["products"],
+  ["quantity"],
+  ["total (inr)", "total inr", "total"],
+  ["meesho order id"],
+  ["delivery status"],
+  ["payment status"],
+  ["meta purchase status", "purchase event status", "purchase status"],
+  ["order date"]
+];
+
 function config() {
-  const required = ["GOOGLE_SERVICE_ACCOUNT_EMAIL","GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY","GOOGLE_SHEET_ID","ADMIN_PASSWORD"];
+  const required = ["GOOGLE_SERVICE_ACCOUNT_EMAIL", "GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY", "ADMIN_PASSWORD"];
   const missing = required.filter(k => !process.env[k]);
   if (missing.length) throw new Error("Server configuration is incomplete: " + missing.join(", "));
 }
@@ -14,6 +31,9 @@ function sheetsClient() {
     scopes: ["https://www.googleapis.com/auth/spreadsheets"]
   });
   return google.sheets({version:"v4",auth});
+}
+function spreadsheetId() {
+  return process.env.GOOGLE_SHEET_ID || DEFAULT_GOOGLE_SHEET_ID;
 }
 function adminOnly(req,res) {
   const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
@@ -31,12 +51,14 @@ function clean(value,max=500) {
 function orderId() {
   return "MST-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
-const ORDERS_TAB_ID = 675340174;
+function normalizeHeader(value) {
+  return String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+}
 async function ordersRange(sheets, cells) {
   let metadata;
   try {
     metadata = await sheets.spreadsheets.get({
-      spreadsheetId:process.env.GOOGLE_SHEET_ID,
+      spreadsheetId:spreadsheetId(),
       fields:"sheets.properties(sheetId,title)"
     });
   } catch (error) {
@@ -44,19 +66,36 @@ async function ordersRange(sheets, cells) {
     throw error;
   }
   const tabs = metadata.data.sheets || [];
-  const tab = tabs.find(s => Number(s.properties && s.properties.sheetId) === ORDERS_TAB_ID);
-  if (!tab || !tab.properties || !tab.properties.title) {
-    const available = tabs.map(s => String(s.properties && s.properties.title || "")).filter(Boolean);
-    throw new Error("Orders worksheet tab gid " + ORDERS_TAB_ID + " was not found. Available tabs: " + available.join(", "));
+  if (process.env.GOOGLE_SHEET_TAB) {
+    const requested = normalizeHeader(process.env.GOOGLE_SHEET_TAB);
+    const selected = tabs.find(s => normalizeHeader(s.properties && s.properties.title) === requested);
+    if (!selected) {
+      throw new Error("Google worksheet tab '" + process.env.GOOGLE_SHEET_TAB + "' was not found. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+    }
+    const title = String(selected.properties.title).replace(/'/g, "''");
+    return "'" + title + "'!" + cells;
   }
-  const title = String(tab.properties.title).replace(/'/g, "''");
-  return "'" + title + "'!" + cells;
+
+  // Identify the correct worksheet by its 13 column headings instead of relying on an old tab ID.
+  for (const tab of tabs) {
+    const title = String(tab.properties && tab.properties.title || "");
+    if (!title) continue;
+    const safeTitle = title.replace(/'/g, "''");
+    const headerResponse = await sheets.spreadsheets.values.get({
+      spreadsheetId:spreadsheetId(),
+      range:"'" + safeTitle + "'!A1:M1"
+    });
+    const headers = (headerResponse.data.values && headerResponse.data.values[0] || []).map(normalizeHeader);
+    const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
+    if (matches) return "'" + safeTitle + "'!" + cells;
+  }
+  throw new Error("No worksheet tab has the required 13 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
 }
 async function readRows() {
   const sheets = sheetsClient();
   const range = await ordersRange(sheets, "A:M");
   const response = await sheets.spreadsheets.values.get({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range
+    spreadsheetId:spreadsheetId(), range
   });
   return response.data.values || [];
 }
@@ -68,7 +107,7 @@ async function appendOrder(row) {
   const range = await ordersRange(sheets, "A:M");
   try {
     await sheets.spreadsheets.values.append({
-      spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
+      spreadsheetId:spreadsheetId(), range,
       valueInputOption:"USER_ENTERED", insertDataOption:"INSERT_ROWS",
       requestBody:{values:[row]}
     });
@@ -84,7 +123,7 @@ async function updateRow(rowNumber,row) {
   const sheets = sheetsClient();
   const range = await ordersRange(sheets, "A"+rowNumber+":M"+rowNumber);
   await sheets.spreadsheets.values.update({
-    spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
+    spreadsheetId:spreadsheetId(), range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
   });
 }
