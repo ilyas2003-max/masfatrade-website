@@ -90,7 +90,7 @@ async function ordersRange(sheets, cells) {
     const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
     if (matches) return "'" + safeTitle + "'!" + cells;
   }
-  throw new Error("No worksheet tab has the required 15 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date, Order Status, Created At. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+  throw new Error("No worksheet tab has the required 13 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
 }
 async function readRows() {
   const sheets = sheetsClient();
