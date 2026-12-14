@@ -15,7 +15,9 @@ const REQUIRED_HEADERS = [
   ["delivery status"],
   ["payment status"],
   ["meta purchase status", "purchase event status", "purchase status"],
-  ["order date"]
+  ["order date"],
+  ["order status"],
+  ["created at"]
 ];
 
 function config() {
@@ -37,7 +39,7 @@ function spreadsheetId() {
   return DEFAULT_GOOGLE_SHEET_ID;
 }
 function adminOnly(req,res) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
+  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i,"");
   const supplied = Buffer.from(token);
   const expected = Buffer.from(process.env.ADMIN_PASSWORD || "");
   if (!expected.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
@@ -53,7 +55,7 @@ function orderId() {
   return "MST-" + Date.now().toString(36).toUpperCase() + "-" + crypto.randomBytes(3).toString("hex").toUpperCase();
 }
 function normalizeHeader(value) {
-  return String(value || "").trim().toLowerCase().replace(/\\s+/g, " ");
+  return String(value || "").trim().toLowerCase().replace(/\s+/g, " ");
 }
 async function ordersRange(sheets, cells) {
   let metadata;
@@ -90,19 +92,19 @@ async function ordersRange(sheets, cells) {
     const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
     if (matches) return "'" + safeTitle + "'!" + cells;
   }
-  throw new Error("No worksheet tab has the required 13 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+  throw new Error("No worksheet tab has the required 15 MASFA order headings in columns A:O. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date, Order Status, Created At. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
 }
 async function readRows() {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:M");
+  const range = await ordersRange(sheets, "A:O");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId:spreadsheetId(), range
   });
   return response.data.values || [];
 }
 async function appendOrder(row) {
-  if (!Array.isArray(row) || row.length !== 13) {
-    throw new Error("Order row must contain exactly 13 values for columns A:M.");
+  if (!Array.isArray(row) || row.length !== 15) {
+    throw new Error("Order row must contain exactly 15 values for columns A:O.");
   }
   const sheets = sheetsClient();
   const range = await ordersRange(sheets, "A:M");
@@ -119,7 +121,7 @@ async function appendOrder(row) {
 }
 async function updateRow(rowNumber,row) {
   if (!Array.isArray(row) || row.length !== 13) {
-    throw new Error("Updated order row must contain exactly 13 values for columns A:M.");
+    throw new Error("Updated order row must contain exactly 15 values for columns A:O.");
   }
   const sheets = sheetsClient();
   const range = await ordersRange(sheets, "A"+rowNumber+":M"+rowNumber);
