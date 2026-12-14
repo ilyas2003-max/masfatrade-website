@@ -13,15 +13,17 @@ module.exports = async function handler(req,res) {
     const rows = await readRows();
     const index = rows.findIndex((r,i)=>i>0 && r[0]===String(order_id));
     if (index<1) return res.status(404).json({error:"Order not found."});
-    const row = rows[index].slice();
-    if (row[11] === "Sent") return res.status(200).json({ok:true,message:"Purchase event was already sent for this order."});
-    if (String(row[13]||"Pending").toLowerCase() !== "approved") return res.status(409).json({error:"This order must be approved before delivery confirmation."});
-    if (String(row[9]).toLowerCase() !== "delivered" || String(row[10]).toLowerCase() !== "paid") {
-      // The admin must explicitly attest both facts through this confirmation action.
-      row[9] = "Delivered";
-      row[10] = "Paid";
+    const row = (rows[index] || []).slice(0,13);
+    while (row.length < 13) row.push("");
+    if (String(row[11]).toLowerCase() === "sent") {
+      return res.status(200).json({ok:true,message:"Purchase event was already sent for this order."});
     }
+
+    // This admin action explicitly confirms that delivery and payment have both been verified.
+    row[9] = "Delivered";
+    row[10] = "Paid";
     row[8] = String(meesho_order_id).trim().slice(0,100);
+
     const eventId = "masfa_" + crypto.createHash("sha256").update(String(order_id)).digest("hex").slice(0,32);
     const phone = String(row[2]||"").replace(/\D/g,"");
     const userData = {ph:[hash(phone)],country:[hash("in")]};
