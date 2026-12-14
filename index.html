@@ -193,7 +193,6 @@ dialog[open]{animation:masfa-modal-in .22s ease-out}
 <header><div class="wrap">
   <a class="logo" href="#top">MASFA<span>TRADE</span></a>
   <nav style="display:flex;align-items:center;gap:8px">
-    <a class="btn ghost" href="https://masfatrade-website.vercel.app/admin-orders.html" aria-label="Open admin orders">Admin</a>
     <button class="btn" id="openList">Cart<span class="count" id="count">0</span></button>
   </nav>
 </div></header>
@@ -239,7 +238,6 @@ dialog[open]{animation:masfa-modal-in .22s ease-out}
 <footer><div class="wrap">
   <strong>MASFATRADE</strong><br>
   <span id="contact">Kitchen, dining and home essentials</span><br>
-  <a href="https://masfatrade-website.vercel.app/admin-orders.html" style="display:inline-block;margin-top:12px;color:#dfe9e1;font-size:.85rem;text-decoration:underline">Admin Login</a>
 </div></footer>
 
 <dialog id="modal"><button class="close" aria-label="Close">×</button><div id="modalBody"></div></dialog>
@@ -392,7 +390,7 @@ function showCheckout() {
       <label>Mobile number<input name="phone" type="tel" required pattern="[0-9+ ]{10,15}" autocomplete="tel"></label>
       <label>Delivery address<textarea name="address" rows="3" required autocomplete="street-address"></textarea></label>
       <label>PIN code<input name="pin" required pattern="[0-9]{6}" inputmode="numeric" autocomplete="postal-code"></label>
-      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button type="submit" class="btn" id="placeOrderButton">Place order</button></div>
+      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button type="submit" class="btn" id="placeOrderButton">Submit Order</button></div>
       <p id="orderStatus" role="alert" aria-live="polite" hidden style="margin-top:12px;padding:12px;border-radius:10px;background:#fff2e8;color:#8a3b12"></p>
     </form></div>`);
 }
@@ -423,9 +421,21 @@ async function placeOrder(form) {
       <p class="sub">Thank you. MASFA Trade has received your order details.</p>
       <p><strong>Order ID: ${clean(result.order_id)}</strong></p>
       <p class="sub" style="margin-top:14px">Our team will verify availability and contact you about fulfilment, delivery and payment. Your order is not marked as delivered or paid at this stage.</p>
-      <button class="btn" id="orderDone">Continue shopping</button></div>`);
+      <p class="sub" style="margin-top:14px">Opening the selected product on Meesho...</p>
+      <button class="btn" id="orderDone">Continue to Meesho</button></div>`);
+    const selected = items.map(item => item.product_id).find(id => MEESHO[id]);
+    const destination = selected ? MEESHO[selected] : "";
+    if (destination) {
+      const redirect = () => { window.location.href = destination; };
+      const continueButton = $("#orderDone");
+      if (continueButton) continueButton.addEventListener("click", redirect);
+      setTimeout(redirect, 2200);
+    } else {
+      const continueButton = $("#orderDone");
+      if (continueButton) continueButton.textContent = "Continue shopping";
+    }
   } catch (error) {
-    if (submit) { submit.disabled = false; submit.textContent = "Place order"; }
+    if (submit) { submit.disabled = false; submit.textContent = "Submit Order"; }
     const message = error.message || "Could not submit your order. Please try again.";
     if (status) { status.textContent = message; status.hidden = false; }
     else toast(message);
