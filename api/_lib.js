@@ -82,15 +82,24 @@ async function ordersRange(sheets, cells) {
     const title = String(tab.properties && tab.properties.title || "");
     if (!title) continue;
     const safeTitle = title.replace(/'/g, "''");
-    const headerResponse = await sheets.spreadsheets.values.get({
-      spreadsheetId:spreadsheetId(),
-      range:"'" + safeTitle + "'!A1:M1"
-    });
+    let headerResponse;
+    try {
+      headerResponse = await sheets.spreadsheets.values.get({
+        spreadsheetId:spreadsheetId(),
+        range:"'" + safeTitle + "'!A1:M1"
+      });
+    } catch (error) {
+      error.masfaStage = "worksheet_header_read";
+      error.masfaTab = title;
+      throw error;
+    }
     const headers = (headerResponse.data.values && headerResponse.data.values[0] || []).map(normalizeHeader);
     const matches = REQUIRED_HEADERS.every((aliases, index) => aliases.includes(headers[index] || ""));
     if (matches) return "'" + safeTitle + "'!" + cells;
   }
-  throw new Error("No worksheet tab has the required 13 MASFA order headings in columns A:M. Required: Order ID, Customer Name, Mobile, Address, PIN Code, Products, Quantity, Total (INR), Meesho Order ID, Delivery Status, Payment Status, Meta Purchase Status (or Purchase Event Status), Order Date. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+  const error = new Error("No worksheet tab has the required 13 MASFA order headings in columns A:M. Check row 1 for the exact 13 headings. Available tabs: " + tabs.map(s => s.properties && s.properties.title).filter(Boolean).join(", "));
+  error.masfaStage = "worksheet_header_mismatch";
+  throw error;
 }
 async function readRows() {
   const sheets = sheetsClient();
