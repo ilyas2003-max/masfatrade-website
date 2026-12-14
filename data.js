@@ -7,8 +7,8 @@ window.CATALOGUE = {
    "name": "Vegetable Thumb Cutter",
    "brand": "Quickslice",
    "cat": "Kitchen & Dining",
-   "price": null,
-   "mrp": null,
+   "price": 146,
+   "mrp": 220,
    "meesho": "https://meesho.com/vegetable-thumb-cutter--safe--easy-kitchen-tool/p/j96st1?_ms=1.2",
    "images": ["cutter-1.webp","cutter-2.png","cutter-3.png","cutter-4.png","cutter-5.webp"],
    "desc": "Wearable thumb blade with a finger guard for quick trimming and picking.\n\nFeatures\n• Soft, stretchy silicone sleeve\n• Metal cutting edge with matching finger guard\n• Handy for beans, stems and garden vegetables\n\nProduct details\nMaterial: Silicone with metal blade\nColour: Orange\n\nIdeal for\nTrimming beans, cutting stems and picking garden vegetables.\n\nHow to use\n1. Wear the blade sleeve on one thumb or finger\n2. Wear the guard on the finger that presses against the blade\n3. Press the stem or vegetable against the blade to cut\n4. Rinse and dry carefully. The blade is sharp."
@@ -18,8 +18,8 @@ window.CATALOGUE = {
    "name": "Smart Vegetable Peeler with Container",
    "brand": "Quickslice",
    "cat": "Kitchen & Dining",
-   "price": null,
-   "mrp": null,
+   "price": 141,
+   "mrp": 199,
    "meesho": "https://meesho.com/smart-vegetable-peeler--mess-free-with-container/p/j9cdab?_ms=1.2",
    "images": ["peeler-1.webp","peeler-2.jpg","peeler-3.jpg","peeler-4.webp","peeler-5.jpg"],
    "desc": "Peel straight into the attached container and keep your counter clean.\n\nFeatures\n• Stainless steel blade\n• Clear container collects the peels\n• Use on potatoes, carrots, cucumbers and apples\n• Rinses clean under the tap\n\nProduct details\nMaterial: Plastic body, stainless steel blade\nColour: Green and clear\n\nIdeal for\nPeeling potatoes, carrots, cucumbers and apples.\n\nHow to use\n1. Hold the handle and draw the blade along the vegetable or fruit\n2. Peels collect inside the clear container\n3. Open the end lid and empty it\n4. Rinse under running water"
@@ -29,8 +29,8 @@ window.CATALOGUE = {
    "name": "Food Bag Clip with Pour Spout",
    "brand": "Tidy Table",
    "cat": "Kitchen & Dining",
-   "price": null,
-   "mrp": null,
+   "price": 112,
+   "mrp": 179,
    "meesho": "https://meesho.com/food-bag-clip--seal-pour--storage-solution/p/jd0ccg?_ms=1.2",
    "images": ["clip-1.webp","clip-2.webp","clip-3.webp","clip-4.webp","clip-5.webp"],
    "desc": "Seal opened packets and pour from the built-in spout with its cap.\n\nFeatures\n• Reusable press-lock clip\n• Pour spout with flip cap\n• For sugar, salt, oats, snacks and washing powder\n\nProduct details\nMaterial: Plastic\nColour: Blue (ask about other colours)\n\nIdeal for\nSugar, salt, oats, snacks, instant drink powder and washing powder packets.\n\nHow to use\n1. Cut open a corner or the top of the packet\n2. Pass the packet edge over the spout section\n3. Close the clip firmly until it locks\n4. Open the cap to pour, then close it"
