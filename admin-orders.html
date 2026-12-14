@@ -35,26 +35,23 @@ src="https://www.facebook.com/tr?id=1968676214092808&ev=PageView&noscript=1"
 <script>
 let token="";
 const el=id=>document.getElementById(id);
+function renderOrder(o){
+ const id=esc(o.order_id), status=String(o.delivery_status||"Pending"), sent=String(o.purchase_event_status||"").toLowerCase()==="sent";
+ let actions="";
+ if(status==="Delivered" || sent){actions="<p class=\"muted\">"+(sent?"Purchase event already sent; order is locked.":"Delivered order is locked.")+"</p>";}
+ else if(status==="Approved"){actions=`<div class="actions"><label>Meesho Order ID</label><input id="meesho-${id}" value="${esc(o.meesho_order_id)}" placeholder="Enter Meesho order ID"><label>Actual order total (INR) — required for Meta Purchase</label><input id="amount-${id}" type="number" min="0.01" step="0.01" value="${esc(o.total_inr)}" placeholder="Enter actual paid order amount"><p class="muted">Amount is saved in column H; the 13-column A:M layout stays unchanged.</p><label><input type="checkbox" id="verify-${id}"> I verified delivery and payment in Meesho.</label><button data-confirm="${id}">Confirm Delivered & Paid + Send Purchase</button></div>`;}
+ else if(status==="Rejected"){actions="<p class=\"muted\">This order was rejected.</p>";}
+ else {actions=`<div class="actions"><button data-approve="${id}">Approve</button> <button data-reject="${id}" style="background:#a32626">Reject</button></div>`;}
+ const canDelete=status!=="Approved" && status!=="Delivered" && !sent;
+ const del=canDelete?`<div class="actions"><button data-delete="${id}" style="background:#8f2525">Delete order</button></div>`:"";
+ return `<article class="order"><h3>${id} <span class="status">${esc(status)} / ${esc(o.payment_status)}</span></h3><div class="grid"><div><b>Customer</b><br>${esc(o.customer_name)}<br>${esc(o.mobile)}</div><div><b>Address</b><br>${esc(o.address)}<br>PIN: ${esc(o.pin_code)}</div><div><b>Items</b><br>${esc(o.products)}<br>Qty: ${esc(o.quantity)} | Total: ₹${esc(o.total_inr)}</div><div><b>Meesho Order ID</b><br>${esc(o.meesho_order_id||"Not entered")}<br><b>Purchase event:</b> ${esc(o.purchase_event_status)}</div></div>${actions}${del}</article>`;
+}
 async function load(){
  el("message").textContent="Loading orders…";
  try{
   const r=await fetch("/api/admin/orders",{headers:{Authorization:"Bearer "+token}});
   const d=await r.json();if(!r.ok)throw Error(d.error||"Unable to load orders");
-  el("orders").innerHTML=d.orders.map(o=>`
-   <article class="order"><h3>${esc(o.order_id)} <span class="status">${esc(o.delivery_status)} / ${esc(o.payment_status)}</span></h3>
-   <div class="grid">
-    <div><b>Customer</b><br>${esc(o.customer_name)}<br>${esc(o.mobile)}</div>
-    <div><b>Address</b><br>${esc(o.address)}<br>PIN: ${esc(o.pin_code)}</div>
-    <div><b>Items</b><br>${esc(o.products)}<br>Qty: ${esc(o.quantity)} | Total: ₹${esc(o.total_inr)}</div>
-    <div><b>Meesho Order ID</b><br>${esc(o.meesho_order_id||"Not entered")}<br><b>Purchase event:</b> ${esc(o.purchase_event_status)}</div>
-   </div>
-   ${o.purchase_event_status==="Sent"?"<p class='muted'>Purchase event already sent; no repeat action available.</p>":`
-   <div class="actions"><label>Meesho Order ID</label><input id="meesho-${esc(o.order_id)}" value="${esc(o.meesho_order_id)}" placeholder="Enter Meesho order ID">
-   <label>Actual order total (INR) — required for Meta Purchase</label><input id="amount-${esc(o.order_id)}" type="number" min="0.01" step="0.01" value="${esc(o.total_inr)}" placeholder="Enter actual paid order amount">
-   <p class="muted">Enter the actual order amount confirmed for this order. It will be saved in Google Sheets column H (A:M layout remains unchanged).</p>
-   <label><input type="checkbox" id="verify-${esc(o.order_id)}"> I checked the Meesho Supplier Panel and verified this order is delivered and payment is received/settled.</label>
-   <button data-confirm="${esc(o.order_id)}">Confirm Delivered & Paid + Send Purchase</button></div>`}
-   </article>`).join("")||"<p>No orders found.</p>";
+  el("orders").innerHTML=d.orders.map(renderOrder).join("")||"<p>No orders found.</p>";
   el("message").textContent=d.orders.length+" order(s) loaded.";
  }catch(e){el("message").textContent=e.message;}
 }
@@ -62,6 +59,22 @@ function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&l
 el("loginBtn").onclick=async()=>{token=el("password").value;if(!token)return;el("loginMsg").textContent="";el("dashboard").classList.remove("hidden");await load();if(el("message").textContent.includes("Unauthorized")){el("dashboard").classList.add("hidden");el("loginMsg").textContent="Incorrect password.";token="";}};
 el("refresh").onclick=load;
 el("orders").onclick=async e=>{
+ const action=e.target.closest("[data-approve],[data-reject],[data-delete]");
+ if(action){
+  const id=action.dataset.approve||action.dataset.reject||action.dataset.delete;
+  const kind=action.dataset.approve?"approve":action.dataset.reject?"reject":"delete";
+  const prompt=kind==="delete"?"Permanently delete this pending/rejected order from Google Sheets? This cannot be undone.":kind==="approve"?"Approve this customer order?":"Reject this customer order?";
+  if(!confirm(prompt))return;
+  action.disabled=true;action.textContent=kind==="delete"?"Deleting…":kind==="approve"?"Approving…":"Rejecting…";
+  try{
+   const endpoint=kind==="delete"?"/api/admin/delete-order":"/api/admin/order-status";
+   const body=kind==="delete"?{order_id:id}:{order_id:id,status:kind==="approve"?"Approved":"Rejected"};
+   const r=await fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(body)});
+   const d=await r.json();if(!r.ok)throw Error(d.error||"Order action failed.");
+   alert(d.message||"Order updated.");await load();
+  }catch(err){alert(err.message);action.disabled=false;action.textContent=kind==="delete"?"Delete order":kind==="approve"?"Approve":"Reject";}
+  return;
+ }
  const b=e.target.closest("[data-confirm]");if(!b)return;
  const id=b.dataset.confirm,verified=el("verify-"+id),meesho=el("meesho-"+id).value.trim();
  const amount=Number(el("amount-"+id).value);
