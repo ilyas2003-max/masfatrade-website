@@ -16,7 +16,7 @@ function sheetsClient() {
   return google.sheets({version:"v4",auth});
 }
 function adminOnly(req,res) {
-  const token = (req.headers.authorization || "").replace(/^Bearer\s+/i,"");
+  const token = (req.headers.authorization || "").replace(/^Bearer\\s+/i,"");
   const supplied = Buffer.from(token);
   const expected = Buffer.from(process.env.ADMIN_PASSWORD || "");
   if (!expected.length || supplied.length !== expected.length || !crypto.timingSafeEqual(supplied, expected)) {
@@ -54,15 +54,18 @@ async function ordersRange(sheets, cells) {
 }
 async function readRows() {
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:O");
+  const range = await ordersRange(sheets, "A:M");
   const response = await sheets.spreadsheets.values.get({
     spreadsheetId:process.env.GOOGLE_SHEET_ID, range
   });
   return response.data.values || [];
 }
 async function appendOrder(row) {
+  if (!Array.isArray(row) || row.length !== 13) {
+    throw new Error("Order row must contain exactly 13 values for columns A:M.");
+  }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A:O");
+  const range = await ordersRange(sheets, "A:M");
   try {
     await sheets.spreadsheets.values.append({
       spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
@@ -75,8 +78,11 @@ async function appendOrder(row) {
   }
 }
 async function updateRow(rowNumber,row) {
+  if (!Array.isArray(row) || row.length !== 13) {
+    throw new Error("Updated order row must contain exactly 13 values for columns A:M.");
+  }
   const sheets = sheetsClient();
-  const range = await ordersRange(sheets, "A"+rowNumber+":O"+rowNumber);
+  const range = await ordersRange(sheets, "A"+rowNumber+":M"+rowNumber);
   await sheets.spreadsheets.values.update({
     spreadsheetId:process.env.GOOGLE_SHEET_ID, range,
     valueInputOption:"USER_ENTERED", requestBody:{values:[row]}
