@@ -57,6 +57,10 @@ module.exports = async function handler(req,res) {
     const eventId = "masfa_" + crypto.createHash("sha256").update(orderId).digest("hex").slice(0,32);
     const phone = String(row[2] || "").replace(/\D/g,"");
     const userData = {country:[hash("in")]};
+    const userAgent = String(req.headers["user-agent"] || "").trim();
+    if (userAgent) userData.client_user_agent = userAgent;
+    const forwardedFor = String(req.headers["x-forwarded-for"] || "").split(",")[0].trim();
+    if (forwardedFor) userData.client_ip_address = forwardedFor;
     if (phone) userData.ph = [hash(phone)];
     const event = {
       event_name:"Purchase",
@@ -75,10 +79,13 @@ module.exports = async function handler(req,res) {
 
     let result;
     try {
+      const payload = {data:[event]};
+      // Set META_TEST_EVENT_CODE only while running a controlled Test Events check.
+      if (process.env.META_TEST_EVENT_CODE) payload.test_event_code = process.env.META_TEST_EVENT_CODE;
       const response = await fetch(
         "https://graph.facebook.com/v22.0/" + encodeURIComponent(process.env.META_PIXEL_ID) +
         "/events?access_token=" + encodeURIComponent(process.env.META_ACCESS_TOKEN),
-        {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({data:[event]})}
+        {method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(payload)}
       );
       result = await response.json();
       if (!response.ok || result.error) {
