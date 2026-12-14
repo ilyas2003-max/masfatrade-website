@@ -13,14 +13,15 @@ module.exports = async function handler(req,res) {
     const rows = await readRows();
     const index = rows.findIndex((r,i)=>i>0 && r[0]===String(order_id));
     if (index<1) return res.status(404).json({error:"Order not found."});
-    const row = (rows[index] || []).slice(0,13);
-    while (row.length < 13) row.push("");
+    const row = (rows[index] || []).slice(0,15);
+    while (row.length < 15) row.push("");
     if (String(row[11]).toLowerCase() === "sent") {
       return res.status(200).json({ok:true,message:"Purchase event was already sent for this order."});
     }
 
     // This admin action explicitly confirms that delivery and payment have both been verified.
     row[9] = "Delivered";
+    row[13] = "Completed";
     row[10] = "Paid";
     row[8] = String(meesho_order_id).trim().slice(0,100);
 
