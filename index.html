@@ -392,7 +392,7 @@ function showCheckout() {
       <label>Mobile number<input name="phone" type="tel" required pattern="[0-9+ ]{10,15}" autocomplete="tel"></label>
       <label>Delivery address<textarea name="address" rows="3" required autocomplete="street-address"></textarea></label>
       <label>PIN code<input name="pin" required pattern="[0-9]{6}" inputmode="numeric" autocomplete="postal-code"></label>
-      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button type="submit" class="btn" id="placeOrderButton">Place order</button></div>
+      <div class="row"><button type="button" class="btn ghost" id="back">Back to cart</button><button type="submit" class="btn" id="placeOrderButton">Submit Order</button></div>
       <p id="orderStatus" role="alert" aria-live="polite" hidden style="margin-top:12px;padding:12px;border-radius:10px;background:#fff2e8;color:#8a3b12"></p>
     </form></div>`);
 }
@@ -425,7 +425,7 @@ async function placeOrder(form) {
       <p class="sub" style="margin-top:14px">Our team will verify availability and contact you about fulfilment, delivery and payment. Your order is not marked as delivered or paid at this stage.</p>
       <button class="btn" id="orderDone">Continue shopping</button></div>`);
   } catch (error) {
-    if (submit) { submit.disabled = false; submit.textContent = "Place order"; }
+    if (submit) { submit.disabled = false; submit.textContent = "Submit Order"; }
     const message = error.message || "Could not submit your order. Please try again.";
     if (status) { status.textContent = message; status.hidden = false; }
     else toast(message);
